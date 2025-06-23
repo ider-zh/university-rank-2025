@@ -1,0 +1,11 @@
+开发一个 World University Rankings 网站. 整个网站使用 English 标准语言开发
+使用 Create T3 App 框架构建的项目结构
+使用 nextjs, react 19, css 使用 tailwindcss v4, 组件尽量使用 shadcn/ui, 动画效果使用 framer-motion,
+你需要构建这个一个大学排名页面.
+1. 添加 Configure 按钮,添加 Filter 按钮, Reset 按钮
+2. 添加 Filter 按钮功能, 这个功能将调用一个弹出层组件, 可以选择 global, hot regions [包括几个著名的留学热门大国], continents[6大州]
+3. Configure 按钮调出一个设置权重的弹出层组件, 类型是一个 table 结构的5行权重设置模块, 第一列是  parameter, 第二列是滑块, 第三列是 value [0-100], 第四列是 weight [0%-100%], 第5列是有效单选框, 默认选中, 取消选择会让这一列的weight排除计算, 滑块变灰, value变灰, weight 变成 0.0%
+4. Reset Filter
+5. 大学排名表格使用 Rank,University,Country,Overall Score 4列, 预留一个大学 logo 的位置
+6. 排名的表格的底部增加一个翻页组件.显示总的大学数, 一页 20 个, 添加 goto page 的功能.
+网站的默认排名通过数据加载完成, 你要准备模拟数据

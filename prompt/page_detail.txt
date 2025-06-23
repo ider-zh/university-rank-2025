@@ -1,0 +1,15 @@
+使用 English 标准语言开发
+使用 nextjs, react 19, css 使用 tailwindcss v4, 组件尽量使用 shadcn/ui, 动画效果使用 framer-motion,
+你需要构建这个一个大学详情页面.
+1. 大一点的 university logo, university title, global rank,
+office link, wikipedia link
+2. university 的介绍, 选择合适的字体, 控制文字在 10 行, 超过 10 行的进行缩略
+3. infobox, 从 key-value 数据中迭代生成, key 加粗, value 可以多行文本, 设置这个模块的高度, 使用 flex, 超过高度自动水平扩展
+4. map 组件, 从数据中获取 lat, lon 展示大学的位置, 预留高度参数, 允许重新开发高度
+5. 校园图片跑马灯组件, 点击图片会弹出一个相册组件, 展示大图和图片列表
+6. Famous Alumni 组件, 校友头像居上 & name 位于头像下, 多个 card 组合成的一列, 允许出现水平滚动条.
+7.1 学校新闻区, 每条新闻展示 title, publisher, published date,  共展示 6条   
+7.2 同一行中展示 Social Media 模块, logo + link 的形式, 展示 facebook, x,  linkedin, weibo 等 link
+8. Online Courses 模块,展示 university 在 YouTube 中的影片
+
+所有以上的模块都是用对象数据动态渲染, 请提供模拟数据

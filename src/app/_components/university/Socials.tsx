@@ -1,0 +1,43 @@
+
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
+import { Button } from '~/components/ui/button';
+import type { SocialLink } from '~/types/university';
+import { Linkedin, X as XIcon } from 'lucide-react';
+import { SiMeta, SiFacebook, SiYoutube } from '@icons-pack/react-simple-icons';
+
+interface Props {
+  socials: SocialLink[];
+}
+
+const socialIcons = {
+  meta: <SiMeta className="h-4 w-4" />,
+  facebook: <SiFacebook className="h-4 w-4" />,
+  x: <XIcon className="h-4 w-4" />,
+  linkedin: <Linkedin className="h-4 w-4" />,
+  youtube: <SiYoutube className="h-4 w-4" />,
+};
+
+const Socials: React.FC<Props> = ({ socials }) => {
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>Social Media</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-wrap gap-2">
+          {socials.map((social) => (
+            <Button key={social.platform} variant="outline" asChild>
+              <a href={social.url} target="_blank" rel="noopener noreferrer" aria-label={social.platform} className="flex items-center gap-2 px-3">
+                {socialIcons[social.platform]}
+                <span className="capitalize">{social.platform}</span>
+              </a>
+            </Button>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+export default Socials;
