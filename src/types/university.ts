@@ -60,10 +60,7 @@ export interface UniversityDetailsResult {
   name: string;
   logo: string;
   globalRank: number;
-  links: {
-    official?: string;
-    wikipedia?: string;
-  };
+  links: { url: string; title: string }[];
   inception?: number;
   description: string;
   infoBox: { key: string; value: string }[];
@@ -91,7 +88,7 @@ export interface NewsArticle {
 }
 
 export interface SocialLink {
-  platform: 'meta' | 'facebook' | 'x' | 'linkedin' | 'youtube';
+  platform: 'meta' | 'facebook' | 'x' | 'linkedin' | 'youtube' | 'bilibili' | 'instagram';
   url: string;
 }
 

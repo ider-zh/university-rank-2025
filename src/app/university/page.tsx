@@ -15,14 +15,17 @@ import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
 import UniversityMap from '~/app/_components/university/UniversityMap';
 import UniversityDetailsSkeleton from '~/app/_components/university/UniversityDetailsSkeleton';
 import { useUniversityDetail } from '~/app/hooks/useUniversityDetail';
+import { useLocale } from 'next-intl';
+
 
 const UniversityDetails = () => {
     // const { id } = useParams();
+
+    const language = useLocale();
     const searchParams = useSearchParams();
     const name = searchParams.get('name') || '';
-    const languae = searchParams.get('languae') || 'en';
     const rank = Number(searchParams.get('rank') || 99);
-    const { data: university, isLoading } = useUniversityDetail(name, languae);
+    const { data: university, isLoading } = useUniversityDetail(name, language);
     if (isLoading) {
         return <UniversityDetailsSkeleton />;
     }
@@ -115,14 +118,14 @@ const UniversityDetails = () => {
 
                 {
                     (hasNews || hasSocials) && (
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 animate-fade-in" style={{ animationDelay: '600ms' }}>
+                        <div className="grid grid-cols-1 lg:grid-cols-6 gap-8 animate-fade-in" style={{ animationDelay: '600ms' }}>
                             {hasNews && (
-                                <div className={!hasSocials ? "lg:col-span-3" : "lg:col-span-2"}>
+                                <div className={!hasSocials ? "lg:col-span-6" : "lg:col-span-4"}>
                                     <News news={university.news} />
                                 </div>
                             )}
                             {hasSocials && (
-                                <div className={!hasNews ? "lg:col-span-3" : "lg:col-span-1"}>
+                                <div className={!hasNews ? "lg:col-span-6" : "lg:col-span-2"}>
                                     <Socials socials={university.socials} />
                                 </div>
                             )}

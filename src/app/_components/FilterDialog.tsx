@@ -9,7 +9,7 @@ import {
 import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
 import type { FilterOptions } from "~/types/university";
-import { isoCountryCodes } from "~/lib/geo";
+import { isoEnCountryCodes } from "~/lib/geo";
 
 export const regionCountries = [
   "CN",
@@ -97,7 +97,7 @@ export const FilterDialog: React.FC<FilterDialogProps> = ({
                   variant={filterOptions.region === 'regions' && filterOptions.selectedCountries.includes(country) ? 'default' : 'outline'}
                   onClick={() => handleCountryClick(country)}
                 >
-                  {isoCountryCodes[country]}
+                  {isoEnCountryCodes[country]}
                 </Button>
               ))}
             </div>

@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
 import { Button } from '~/components/ui/button';
 import type { SocialLink } from '~/types/university';
 import { Linkedin, X as XIcon } from 'lucide-react';
-import { SiMeta, SiFacebook, SiYoutube } from '@icons-pack/react-simple-icons';
+import { SiMeta, SiFacebook, SiYoutube, SiBilibili, SiInstagram } from '@icons-pack/react-simple-icons';
 
 interface Props {
   socials: SocialLink[];
@@ -16,6 +16,8 @@ const socialIcons = {
   x: <XIcon className="h-4 w-4" />,
   linkedin: <Linkedin className="h-4 w-4" />,
   youtube: <SiYoutube className="h-4 w-4" />,
+  bilibili: <SiBilibili className="h-4 w-4" />,
+  instagram: <SiInstagram className="h-4 w-4" />,
 };
 
 const Socials: React.FC<Props> = ({ socials }) => {
@@ -30,7 +32,7 @@ const Socials: React.FC<Props> = ({ socials }) => {
             <Button key={social.platform} variant="outline" asChild>
               <a href={social.url} target="_blank" rel="noopener noreferrer" aria-label={social.platform} className="flex items-center gap-2 px-3">
                 {socialIcons[social.platform]}
-                <span className="capitalize">{social.platform}</span>
+                {/* <span className="capitalize">{social.platform}</span> */}
               </a>
             </Button>
           ))}

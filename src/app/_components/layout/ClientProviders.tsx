@@ -7,11 +7,15 @@ import AnimatedLayout from './AnimatedLayout';
 import Header from "./Header";
 import Footer from "./Footer";
 
+
+
 export default function ClientProviders({
     children,
 }: {
     children: React.ReactNode;
 }) {
+
+
     return (
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
             <TooltipProvider>

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Geist, Inter, Playfair_Display } from "next/font/google";
 import { TRPCReactProvider } from "~/trpc/react";
 import ClientProviders from "./_components/layout/ClientProviders";
+import { NextIntlClientProvider } from 'next-intl';
 
 export const metadata: Metadata = {
     title: "2025世界大学排名",
@@ -28,17 +29,20 @@ const inter = Inter({
     variable: "--font-inter",
 });
 
-export default function RootLayout({
+export default async function RootLayout({
     children,
 }: Readonly<{ children: React.ReactNode }>) {
+
     return (
         <html lang="en" className={`${playfair.variable} ${inter.variable} ${geist.variable}`} suppressHydrationWarning>
             <body className="min-h-screen flex flex-col">
-                <TRPCReactProvider>
-                    <ClientProviders>
-                        {children}
-                    </ClientProviders>
-                </TRPCReactProvider>
+                <NextIntlClientProvider>
+                    <TRPCReactProvider>
+                        <ClientProviders>
+                            {children}
+                        </ClientProviders>
+                    </TRPCReactProvider>
+                </NextIntlClientProvider>
             </body>
         </html>
     );

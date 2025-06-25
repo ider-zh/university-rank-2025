@@ -1,0 +1,26 @@
+{
+  "HomePage": {
+    "title": "Hello world!",
+    "description": "Discover the world's top universities ranked by academic excellence",
+    "button": {
+      "filter": "Filter",
+      "configure": "Configure"
+    }
+  },
+  "LocaleSwitcher": {
+    "zh": "Chinese",
+    "en": "English",
+    "label": "Language",
+    "toggle": "toggle"
+  },
+  "Header": {
+    "site_title": "Global University Ranking"
+  },
+  "Footer": {
+    "PoweredBy": "Powered by WuZhen Institute"
+  },
+  "Controls": {
+    "search_placeholder": "Search by university name...",
+    "reset": "Reset"
+  }
+}

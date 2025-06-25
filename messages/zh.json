@@ -1,0 +1,26 @@
+{
+  "HomePage": {
+    "title": "你好世界!",
+    "description": "世界上最好的大学排名",
+    "button": {
+      "filter": "筛选",
+      "configure": "配置"
+    }
+  },
+  "LocaleSwitcher": {
+    "en": "English",
+    "zh": "中文",
+    "label": "语言",
+    "toggle": "切换"
+  },
+  "Header": {
+    "site_title": "全球大学排名"
+  },
+  "Footer": {
+    "PoweredBy": "乌镇智库技术支持"
+  },
+  "Controls": {
+    "search_placeholder": "按大学名称搜索...",
+    "reset": "重置"
+  }
+}

@@ -38,15 +38,15 @@ export function containsBlacklistedWholeWord(text: string, blacklist: string[]):
     });
 }
 
-type ProcessedInfoBox = { key: string; value: string }[];
+export type ProcessedInfoBox = { key: string; value: string }[];
 
 export function processInfoBox(raw: Record<string, string>): ProcessedInfoBox {
     // 要过滤掉的字段
     const ignoredKeys = Array.from(new Set([
-        'image', 'image_size', 'caption', 'signature', 'signature_size',
+        'image', 'image_size', 'caption', 'signature', 'signature_size', '知名校友', '主要奖项', '中文名',
         'map', 'map_size', 'map_caption', 'alt', 'logo', 'seal',
         'module', 'footnotes', 'free', 'campus', 'pinyin', 'bopomofo',
-        'wade', 'jyutping', 'romanization', 'transcriptions', 'theworld', 'theemerging economies'
+        'wade', 'jyutping', 'romanization', 'transcriptions', 'theworld', 'theemerging economies', 'website'
     ]));
 
     const ignoredWords = Array.from(new Set([

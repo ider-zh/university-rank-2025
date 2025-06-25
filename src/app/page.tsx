@@ -6,11 +6,11 @@ import { useUniversityRank } from "./hooks/useUniversityRank";
 import { Controls } from "./_components/rankings/Controls";
 import { RankingsTable } from "./_components/rankings/RankingsTable";
 import { PaginationControls } from "./_components/rankings/PaginationControls";
-
+import { useTranslations } from 'next-intl';
 const Index = () => {
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [isConfigureOpen, setIsConfigureOpen] = useState(false);
-
+    const t = useTranslations('HomePage');
     const {
         isLoading,
         currentUniversities,

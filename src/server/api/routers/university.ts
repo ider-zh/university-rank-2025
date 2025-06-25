@@ -5,13 +5,12 @@ import {
 import { z } from "zod";
 import { sql } from 'drizzle-orm';
 import { eq, asc } from "drizzle-orm";
-import { universitiesScores, universityCore, universityRegions } from "~/server/db/schema";
+import { universitiesScores, universityCore, universityRegions, } from "~/server/db/schema";
 import * as _ from 'radashi'
-
 import { calculateRanking, } from '~/lib/rankUtils';
 import type { InputEntity, CategoryWeights, RawMetrics } from '~/lib/rankUtils';
 import { simpleCipher } from '~/lib/utils';
-import { containsBlacklistedWordModern, processInfoBox } from '~/lib/infobox';
+import { processInfoBox, type ProcessedInfoBox } from '~/lib/infobox';
 import type {
     UniversityRankQueryResult,
     PaginatedResponse,
@@ -19,7 +18,7 @@ import type {
     Alumnus,
     NewsArticle
 } from '~/types/university';
-import { UniversityRankQueryInput, } from '~/types/university';
+import { UniversityRankQueryInput, type SocialLink } from '~/types/university';
 
 export const universityRouter = createTRPCRouter({
     // getRankList: publicProcedure
@@ -125,10 +124,13 @@ export const universityRouter = createTRPCRouter({
             const { page, limit, weight, language, region, continents, countries, searchTerm } = input;
             const offset = (page - 1) * limit;
 
+            console.log("language", language)
+
             /** 1️⃣ 获取所有大学用于评分（不加筛选） **/
             const base_sql = sql`
     SELECT 
       y.title_en_wikipedia as name, 
+      y.title_zh_wikipedia as name_zh, 
       x.qid, 
       x.stats, 
       z.country_official_name_en as country, 
@@ -136,31 +138,62 @@ export const universityRouter = createTRPCRouter({
       z.region_name as continent, 
       i.resources as images
     FROM public.v20250601_university_stats_2020 x 
-    INNER JOIN public.v20250601_university_core_index y ON x.qid = y.qid
-    LEFT JOIN public.v20250601_university_region z ON x.qid = z.qid
+    INNER JOIN main.university_directory y ON x.qid = y.qid
+    LEFT JOIN main.university_location z ON x.qid = z.qid
     LEFT JOIN (
       SELECT DISTINCT ON (qid) qid, resources 
-      FROM public.v20250601_entity_images
+      FROM main.entity_images
       ORDER BY qid,
         CASE source_flag
           WHEN 'wikipedia' THEN 1
           WHEN 'wikidata-logo' THEN 2
           ELSE 3
         END ASC,
+        CASE format
+            WHEN 'svg' THEN 1      -- 中等优先级
+            WHEN 'png'           THEN 2 -- PNG 和 JPG/JPEG 中等优先级
+            WHEN 'jpg'           THEN 2
+            WHEN 'jpeg'          THEN 2
+            WHEN 'gif'          THEN 2
+            ELSE 5                     -- 其他格式最低优先级
+        END ASC,
+         -- 第三优先级：根据格式应用不同的排序规则
+        CASE
+            -- 规则1: 对于SVG，只关心宽高比是否接近1
+            WHEN format = 'svg' THEN
+                ABS(aspect_ratio - 1)
+
+            -- 规则2: 对于PNG/JPG，使用加权综合分数
+            WHEN format IN ('png', 'jpg', 'jpeg', 'gif') THEN
+                -- 宽高比惩罚 (乘以权重) + 宽度惩罚
+                (ABS(aspect_ratio - 1) * 300) + ABS(width - 300)
+            
+            -- 其他格式不参与此精细排序
+            ELSE 9999
+        END ASC,
+        -- 第四优先级（最终的决胜局）：按创建时间降序
         created_at DESC
     ) i ON x.qid = i.qid
   `;
             const allUniversities = await ctx.db.execute(base_sql);
 
             /** 2️⃣ 构建中间数据结构并打分 **/
-            const allEntities: InputEntity[] = allUniversities.map(item => ({
-                id: simpleCipher.encrypt(item.qid as string),
-                name: item.name as string,
-                weight: item.stats as Partial<RawMetrics>,
-                countryAlpha2: item.alpha2 as string,
-                continent: item.continent as string,
-                logo: _.get(item.images, 'webp_resize_v1.path') ?? _.get(item.images, 'original.path'),
-            }));
+            const allEntities: InputEntity[] = allUniversities.map(item => {
+
+                let name = item.name as string
+                if (language == "zh" && item.name_zh) {
+                    name = item.name_zh as string
+
+                }
+                return {
+                    id: simpleCipher.encrypt(item.qid as string),
+                    name,
+                    weight: item.stats as Partial<RawMetrics>,
+                    countryAlpha2: item.alpha2 as string,
+                    continent: item.continent as string,
+                    logo: _.get(item.images, 'webp_resize_v1.path') ?? _.get(item.images, 'original.path'),
+                }
+            });
 
             const scoredEntities = calculateRanking(allEntities, weight as CategoryWeights); // 打分 + 排名（完整集合）
 
@@ -182,10 +215,10 @@ export const universityRouter = createTRPCRouter({
 
             /** 4️⃣ 分页 **/
             const currentList = filteredEntities.slice(offset, offset + limit);
-            console.log(currentList)
+            // console.log(currentList)
             /** 5️⃣ 构建响应 **/
             const queryResult: PaginatedResponse<UniversityRankQueryResult> = {
-                list: currentList.map(e => _.omit(e, ["weight"])),
+                list: currentList.map(e => _.omit(e, ["weight"])) as any,
                 pagination: {
                     totalItems: filteredEntities.length,
                     totalPages: Math.ceil(filteredEntities.length / limit),
@@ -259,7 +292,8 @@ export const universityRouter = createTRPCRouter({
         .query(async ({ ctx, input }) => {
             const { name, language } = input;
 
-            const qid_record = await ctx.db.execute(sql`SELECT qid FROM public.v20250601_university_core_index WHERE title_en_wikipedia ILIKE ${name} LIMIT 1`)
+            const qid_record = await ctx.db.execute(sql`SELECT qid FROM main.university_directory 
+                WHERE title_en_wikipedia ILIKE ${name} OR title_zh_wikipedia ILIKE ${name} LIMIT 1`)
             if (qid_record.length === 0) {
                 return
             }
@@ -268,35 +302,70 @@ export const universityRouter = createTRPCRouter({
             const university_record = await ctx.db.execute(sql`SELECT  x.title_en_wikipedia as name, 
                     x.qid, 
                     x.title_en_wikipedia as name, 
+                    x.title_zh_wikipedia as name_zh, 
+                    x.identifiers ->> 'baidu_cn_name' as baidu_cn_name,
                     y.inception, 
                     y.description_en as description, 
                     y.infobox_en as infobox,
+                    y.social_media as social_media,
+                    y.futures -> 'websites' as websites,
                     z.lat as lat, 
                     z.lon as lon, 
+                    j.infobox_zh as infobox_zh, 
+                    j.description_zh as description_zh, 
                     i.resources as logos
-            FROM public.v20250601_university_core_index x 
-            LEFT JOIN public.v20250601_university_information y ON x.qid = y.qid
-            LEFT JOIN public.v20250601_university_region z ON x.qid = z.qid
+            FROM main.university_directory x 
+            LEFT JOIN prod.university_baidu_baike j ON x.qid = j.qid
+            LEFT JOIN main.university_information y ON x.qid = y.qid
+            LEFT JOIN main.university_location z ON x.qid = z.qid
             LEFT JOIN (
-                SELECT DISTINCT ON (qid) qid, resources FROM public.v20250601_entity_images
+                SELECT DISTINCT ON (qid) qid, resources FROM main.entity_images
                     ORDER BY qid,
                 CASE source_flag
-                WHEN 'wikipedia' THEN 1
-                WHEN 'wikidata-logo' THEN 2
-                ELSE 3
+                    WHEN 'wikipedia' THEN 1
+                    WHEN 'wikidata-logo' THEN 2
+                    ELSE 3
+                    END ASC,
+                CASE format
+                    WHEN 'svg' THEN 1      -- 中等优先级
+                    WHEN 'png'           THEN 2 -- PNG 和 JPG/JPEG 中等优先级
+                    WHEN 'jpg'           THEN 2
+                    WHEN 'jpeg'          THEN 2
+                    WHEN 'gif'          THEN 2
+                    ELSE 5                     -- 其他格式最低优先级
                 END ASC,
+                -- 第三优先级：根据格式应用不同的排序规则
+                CASE
+                    -- 规则1: 对于SVG，只关心宽高比是否接近1
+                    WHEN format = 'svg' THEN
+                        ABS(aspect_ratio - 1)
+
+                    -- 规则2: 对于PNG/JPG，使用加权综合分数
+                    WHEN format IN ('png', 'jpg', 'jpeg', 'gif') THEN
+                        -- 宽高比惩罚 (乘以权重) + 宽度惩罚
+                        (ABS(aspect_ratio - 1) * 300) + ABS(width - 300)
+                    
+                    -- 其他格式不参与此精细排序
+                    ELSE 9999
+                END ASC,
+                -- 第四优先级（最终的决胜局）：按创建时间降序
+
                 created_at DESC
             ) i ON  x.qid = i.qid
             WHERE x.qid = ${qid};`)
 
             // 过滤和 替换 infobox key, 这里也许需要很多的代码
             // const infoBox: { key: string; value: string }[] = []
-            const infoBox = processInfoBox((university_record[0]?.infobox || {}) as Record<string, string>)
+            let infoBox: ProcessedInfoBox = []
+            if (language == "en")
+                infoBox = processInfoBox((university_record[0]?.infobox || {}) as Record<string, string>)
+            else if (language == "zh")
+                infoBox = processInfoBox((university_record[0]?.infobox_zh || {}) as Record<string, string>)
 
 
             const alumni_records = await ctx.db.execute(sql`
 SELECT x.title_en_wikidata as name , y.avatar
-FROM public.v20250601_university_alumnus x
+FROM main.university_alumnus x
 left join (
     -- 这个子查询为每个 qid 找出唯一且最优的图片
     SELECT DISTINCT ON (qid)
@@ -304,7 +373,7 @@ left join (
         resources #>> '{webp_resize_v1,path}' AS avatar, -- 提取 webp_resize_v1 的值作为文本
         resources #>> '{avatar_v1,path}' AS avatar_check
     FROM
-        public.v20250601_entity_images
+        main.entity_images
     WHERE
         resources ? 'webp_resize_v1' -- 关键: 筛选出 resources 字段中包含 'webp_resize_v1' 键的记录
     ORDER BY
@@ -330,9 +399,65 @@ limit 20;
                 })
             })
 
+            const socialMedia: SocialLink[] = Object.entries(university_record[0]?.social_media as Record<string, Array<string>>)
+                .map(([key, value]) => {
+                    switch (key) {
+                        case 'facebook':
+                            return {
+                                platform: 'facebook',
+                                url: `https://www.facebook.com/${value}`
+                            }
+                        case 'x':
+                            return {
+                                platform: 'x',
+                                url: `https://x.com/${value}`
+                            }
+                        case 'bilibili':
+                            return {
+                                platform: 'bilibili',
+                                url: `https://space.bilibili.com/${value}`
+                            }
+                        case 'instagram':
+                            return {
+                                platform: 'instagram',
+                                url: `https://www.instagram.com/${value}`
+                            }
+                        case 'youtube':
+                            return {
+                                platform: 'youtube',
+                                url: `https://www.youtube.com/channel/${value}`
+                            }
+                        default:
+                            return undefined
+                    }
+                }).filter(Boolean) as SocialLink[]
+
+            const links: { url: string; title: string }[] = []
+            let website = ""
+            const websites = university_record[0]?.websites as Array<string>
+            if (websites && websites.length > 0) {
+                website = websites[0] as string
+            }
+            if (website.length == 0) {
+                for (let item of infoBox) {
+                    if (item.key == "Website") {
+                        website = item.value
+                        break
+                    }
+                }
+            }
+            if (website.length > 0) {
+                links.push({ url: website, title: 'website' })
+            }
+            console.log(website)
+            if (language == "en")
+                links.push({ url: `https://en.wikipedia.org/wiki/${university_record[0]?.name}`, title: 'wikipedia' })
+            else if (language == "zh" && university_record[0]?.baidu_cn_name)
+                links.push({ url: `https://baike.baidu.com/item/${university_record[0]?.baidu_cn_name}`, title: 'baike' })
+
             const news_record = await ctx.db.execute(sql`
             SELECT title, published_date, publisher ->> 'title' as publisher, url
-            FROM public.v20250601_university_news
+            FROM main.university_news
             WHERE ${qid} = ANY(qid_list)
             order by published_date desc
             limit 6`)
@@ -361,10 +486,17 @@ limit 20;
                 })
             })
 
+            let description = university_record[0]?.description as string
+            let univName = university_record[0]?.name as string
+            if (language == "zh" && university_record[0]?.name_zh)
+                univName = university_record[0]?.name_zh as string
+            if (language == "zh" && university_record[0]?.description_zh)
+                description = university_record[0]?.description_zh as string
+
 
             const result: UniversityDetailsResult = {
                 id: simpleCipher.encrypt(qid),
-                name: university_record[0]?.name as string,
+                name: univName,
                 inception: university_record[0]?.inception as number,
                 logo: _.get(university_record[0]?.logos, 'webp_resize_v1.path') ?? _.get(university_record[0]?.logos, 'original.path'),
                 globalRank: 1,
@@ -372,26 +504,20 @@ limit 20;
                     lat: university_record[0]?.lat as number,
                     lon: university_record[0]?.lon as number,
                 },
-                links: {
-                    // official: "https://www.harvard.edu/",
-                    wikipedia: `https://en.wikipedia.org/wiki/${university_record[0]?.name as string}`,
-                },
-                description: university_record[0]?.description as string,
+                links,
+                description,
                 infoBox,
                 campusPhotos,
                 famousAlumni,
                 news,
-                socials: [
-                    { platform: "facebook", url: "https://www.facebook.com/harvard" },
-                    { platform: "x", url: "https://twitter.com/harvard" },
-                ],
+                socials: socialMedia,
                 onlineCourses: [
                     {
                         title: "a",
                         videoId: "a",
                         source: 'youtube'
                     }
-                ]
+                ],
             }
             return result
 

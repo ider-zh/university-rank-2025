@@ -1,5 +1,5 @@
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useTransition } from "react";
 import { mockUniversities } from "~/data/mockData";
 import type {
   UniversityRankQueryInput,
@@ -8,6 +8,9 @@ import type {
   FilterOptions, WeightConfig
 } from "~/types/university";
 
+// import { useLocation } from "../hooks/useLocation"
+
+import { useLocale, } from 'next-intl';
 
 import { api } from "~/trpc/react";
 const initialWeightConfig: WeightConfig[] = [
@@ -17,7 +20,6 @@ const initialWeightConfig: WeightConfig[] = [
   { parameter: "Faculty", value: 20, weight: 20, enabled: true, key: "faculty" },
   { parameter: "Alumni", value: 10, weight: 10, enabled: true, key: "alumni" }
 ];
-
 
 const itemsPerPage = 20;
 
@@ -60,11 +62,12 @@ export const useUniversityRank = () => {
 
   }, [weightConfig]);
 
+  const language = useLocale();
   const { data, isLoading } = api.university.getRankListV1.useQuery({
     page: currentPage,
     limit: 20,
     weight: formattedWeights,
-    language: "en",
+    language,
     region: filterOptions.region,
     continents: filterOptions.selectedContinents,
     countries: filterOptions.selectedCountries,

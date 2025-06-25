@@ -4,7 +4,8 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { SlidersHorizontal, Filter, RotateCcw, Search, ChevronDown } from "lucide-react";
 import type { FilterOptions } from '~/types/university';
-import { isoCountryCodes } from '~/lib/geo';
+import { isoEnCountryCodes } from '~/lib/geo';
+import { useTranslations } from 'next-intl';
 
 interface ControlsProps {
   onConfigureOpen: () => void;
@@ -25,13 +26,14 @@ export const Controls: React.FC<ControlsProps> = ({
 }) => {
   const getFilterText = () => {
     if (filterOptions.region === 'regions' && filterOptions.selectedCountries.length > 0) {
-      return `Country: ${filterOptions.selectedCountries.map((country: string) => isoCountryCodes[country]).join(', ')}`;
+      return `Country: ${filterOptions.selectedCountries.map((country: string) => isoEnCountryCodes[country]).join(', ')}`;
     }
     if (filterOptions.region === 'continents' && filterOptions.selectedContinents.length > 0) {
       return `Continent: ${filterOptions.selectedContinents.join(', ')}`;
     }
     return 'Region: Global';
   };
+  const t = useTranslations('Controls');
 
   return (
     <div className="flex flex-col sm:flex-row gap-4 mb-6 justify-between items-center">
@@ -59,14 +61,14 @@ export const Controls: React.FC<ControlsProps> = ({
           className="flex items-center gap-2"
         >
           <RotateCcw className="h-4 w-4" />
-          Reset
+          {t("reset")}
         </Button>
       </div>
       <div className="relative w-full sm:w-auto sm:max-w-md md:w-sm md:max-w-3xl">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           type="text"
-          placeholder="Search by university name..."
+          placeholder={t("search_placeholder")}
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
           className="pl-10 w-full"

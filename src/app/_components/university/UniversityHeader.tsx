@@ -3,14 +3,14 @@ import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '~/components/ui/avatar';
 import { Globe, Link, Calendar } from 'lucide-react';
 
+import * as OpenCC from 'opencc-js';
+
+const converter = OpenCC.Converter({ from: 'hk', to: 'cn' });
 interface Props {
   logo: string;
   name: string;
   rank: number;
-  links: {
-    official?: string;
-    wikipedia?: string;
-  };
+  links: { url: string; title: string }[];
   establishedYear?: number;
 }
 
@@ -23,7 +23,7 @@ const UniversityHeader: React.FC<Props> = ({ logo, name, rank, links, establishe
           <AvatarFallback>{name.charAt(0)}</AvatarFallback>
         </Avatar>
         <div className="text-center sm:text-left">
-          <h1 className="text-2xl font-bold text-primary font-serif">{name}</h1>
+          <h1 className="text-2xl font-bold text-primary font-serif">{converter(name)}</h1>
           {/* {establishedYear && (
             <p className="text-sm text-muted-foreground mt-1 flex items-center justify-center sm:justify-start">
               <Calendar className="mr-1.5 h-4 w-4" />
@@ -54,12 +54,19 @@ const UniversityHeader: React.FC<Props> = ({ logo, name, rank, links, establishe
       <div className="flex flex-col sm:flex-row items-center gap-4">
 
         <div className="text-[9px] mt-auto mr-auto bottom-0 left-0 flex flex-col gap-2 sm:flex-row p-2">
-          <a href={links.official} target="_blank" rel="noopener noreferrer" className="flex items-center text-muted-foreground hover:text-primary transition-colors">
+          {
+            links.map(item =>
+              <a href={item.url} key={item.title} target="_blank" rel="noopener noreferrer" className="flex items-center text-muted-foreground hover:text-primary transition-colors">
+                {item.title === "website" ? <Globe className="mr-1.5 h-3 w-3" /> : <Link className="mr-1.5 h-3 w-3" />} {item.title}
+              </a>
+            )
+          }
+          {/* <a href={links.official} target="_blank" rel="noopener noreferrer" className="flex items-center text-muted-foreground hover:text-primary transition-colors">
             <Globe className="mr-1.5 h-3 w-3" /> Website
           </a>
           <a href={links.wikipedia} target="_blank" rel="noopener noreferrer" className="flex items-center text-muted-foreground hover:text-primary transition-colors">
             <Link className="mr-1.5 h-3 w-3" /> Wikipedia
-          </a>
+          </a> */}
         </div>
 
         <div className="w-20 h-20 flex flex-col items-center justify-center bg-gradient-to-br from-primary to-blue-300 text-primary-foreground p-4 rounded-2xl flex-shrink-0 shadow-lg hover:shadow-xl hover:shadow-primary/30 transition-all duration-300 transform hover:-translate-y-1">

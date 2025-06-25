@@ -7,9 +7,12 @@ import type { UniversityRankQueryResult } from '~/types/university';
 import { HoverCard, HoverCardTrigger } from "~/components/ui/hover-card";
 import { Star, Briefcase, Users, Quote, Globe } from "lucide-react";
 import { AvatarImage } from '@radix-ui/react-avatar';
-import { isoCountryCodes } from '~/lib/geo';
+import { isoEnCountryCodes, isoZhCountryCodes } from '~/lib/geo';
 
+import * as OpenCC from 'opencc-js';
+import { useLocale } from 'next-intl';
 
+const converter = OpenCC.Converter({ from: 'hk', to: 'cn' });
 const getRankDecoration = (rank: number) => {
   if (rank > 3) {
     return <div className="w-12 h-12 flex items-center justify-center font-medium text-lg">{rank}</div>;
@@ -43,6 +46,7 @@ export const RankingsTable: React.FC<RankingsTableProps> = ({
   isLoading,
   startIndex,
 }) => {
+  const language = useLocale()
   return (
     <div className="bg-card rounded-lg shadow-md overflow-hidden mb-6">
       <Table>
@@ -92,7 +96,7 @@ export const RankingsTable: React.FC<RankingsTableProps> = ({
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-4">
-                        <Avatar className="w-10 h-10">
+                        <Avatar className="w-10 h-10 rounded-sm">
                           <AvatarImage src={"https://seahz.iwuzhen.top:10444/buckets/univ-rank" + university.logo} alt={university.name} />
                           <AvatarFallback>
                             {university.name.charAt(0)}
@@ -100,8 +104,8 @@ export const RankingsTable: React.FC<RankingsTableProps> = ({
                         </Avatar>
                         <HoverCard openDelay={200} closeDelay={100}>
                           <HoverCardTrigger asChild>
-                            <Link href={`/university?name=${university.name}&rank=${university.rank}`} className="hover:underline font-semibold text-foreground/90">
-                              {university.name}
+                            <Link href={`/university?name=${university.name}&rank=${university.rank}`} target="_blank" className="hover:underline font-semibold text-foreground/90">
+                              {converter(university.name)}
                             </Link>
                           </HoverCardTrigger>
                           {/* <HoverCardContent className="w-80" side="top" align="start">
@@ -161,7 +165,7 @@ export const RankingsTable: React.FC<RankingsTableProps> = ({
                         <span className="font-mono text-xs bg-muted text-muted-foreground px-1.5 py-0.5 rounded">
                           {university.countryAlpha2 || '??'}
                         </span>
-                        <span>{isoCountryCodes[university.countryAlpha2]}</span>
+                        <span>{language === "zh" ? isoZhCountryCodes[university.countryAlpha2] : isoEnCountryCodes[university.countryAlpha2]}</span>
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
