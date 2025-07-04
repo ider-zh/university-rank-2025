@@ -16,110 +16,20 @@ import type {
     PaginatedResponse,
     UniversityDetailsResult,
     Alumnus,
-    NewsArticle
+    NewsArticle,
+    OnlineCourse,
+    DisciplineStatsZh,
+    ProvenceScoreZh,
+    UsNcesUniversityData,
+    UsNcesSecurityData
 } from '~/types/university';
 import { UniversityRankQueryInput, type SocialLink } from '~/types/university';
+import type postgres from "postgres";
 
 export const universityRouter = createTRPCRouter({
-    // getRankList: publicProcedure
-    //     .input(z.object({
-    //         page: z.number().min(1).default(1), // 页码，默认为 1
-    //         limit: z.number().min(10).max(20).default(10), // 每页数量，默认为 10，最大 100
-    //     }))
-    //     .query(async ({ ctx, input }) => {
-    //         const { page, limit } = input;
-    //         const offset = (page - 1) * limit;
-
-    //         const universities = await ctx.db
-    //             .select({
-    //                 // qid: universitiesScores.qid,
-    //                 title: universitiesScores.title,
-    //                 global_score: universitiesScores.global_score,
-    //                 global_rank: universitiesScores.global_rank,
-    //                 region_name: universityRegions.regionName,
-    //                 country_name: universityRegions.countryOfficialNameEn,
-    //             })
-    //             .from(universitiesScores)
-    //             .leftJoin(universityRegions, eq(universitiesScores.qid, universityRegions.qid))
-    //             .orderBy(asc(universitiesScores.global_rank))
-    //             .limit(limit)
-    //             .offset(offset);
-
-    //         return universities ?? null;
-    //     }),
 
     getRankListV1: publicProcedure
         .input(UniversityRankQueryInput)
-        // .query(async ({ ctx, input }) => {
-        //     const { page, limit, weight, language, region, continents, countries, searchTerm } = input;
-        //     const offset = (page - 1) * limit;
-
-        //     const conditions = [];
-        //     if (region == "regions")
-        //         conditions.push(sql`z.country_code_alpha_2 IN (${countries})`)
-        //     else if (region == "continents")
-        //         conditions.push(sql`z.region_name IN (${continents})`)
-
-        //     if (searchTerm && searchTerm.length > 0)
-        //         conditions.push(sql`y.title_en_wikipedia ILIKE ${'%' + searchTerm + '%'}`);
-
-
-        //     const whereClause = conditions.length > 0
-        //         ? sql`WHERE ${sql.join(conditions, sql` AND `)}`
-        //         : sql``;
-        //     const query_sql = sql`
-        //     SELECT  y.title_en_wikipedia as name, 
-        //             x.qid, 
-        //             x.stats, 
-        //             z.country_official_name_en as country, 
-        //             z.country_code_alpha_2 as alpha2, 
-        //             i.resources as images
-        //     FROM public.v20250601_university_stats_2020 x 
-        //     INNER JOIN public.v20250601_university_core_index y ON x.qid = y.qid
-        //     LEFT JOIN public.v20250601_university_region z ON x.qid = z.qid
-        //     LEFT JOIN (
-        //             SELECT DISTINCT ON (qid) qid, resources FROM public.v20250601_entity_images
-        //             ORDER BY qid,
-        //             CASE source_flag
-        //             WHEN 'wikipedia' THEN 1
-        //             WHEN 'wikidata-logo' THEN 2
-        //             ELSE 3
-        //             END ASC,
-        //             created_at DESC
-        //     ) i ON  x.qid = i.qid
-        //     ${whereClause}
-        //         `
-        //     // get all score
-        //     const result = await ctx.db.execute(query_sql);
-
-        //     const new_result: InputEntity[] = []
-        //     result.forEach(item => {
-        //         const entity: InputEntity = {
-        //             id: simpleCipher.encrypt(item.qid as string),
-        //             name: item.name as string,
-        //             weight: item.stats as Partial<RawMetrics>,
-        //             countryAlpha2: item.alpha2 as string,
-        //             logo: _.get(item.images, 'webp_resize_v1.path') ?? _.get(item.images, 'original.path') // 18
-        //         }
-        //         new_result.push(entity)
-        //     })
-        //     const score_result = calculateRanking(new_result, weight as CategoryWeights)
-
-        //     const currentList = score_result.slice(offset, offset + limit)
-
-        //     const queryResult: PaginatedResponse<UniversityRankQueryResult> = {
-        //         list: currentList.map(data => _.omit(data, ["weight"])) as UniversityRankQueryResult[],
-        //         pagination: {
-        //             totalItems: score_result.length,
-        //             totalPages: Math.ceil(score_result.length / limit),
-        //             page: page,
-        //             pageSize: limit,
-        //         }
-        //     }
-
-        //     return queryResult
-        // }),
-
         .query(async ({ ctx, input }) => {
             const { page, limit, weight, language, region, continents, countries, searchTerm } = input;
             const offset = (page - 1) * limit;
@@ -136,20 +46,22 @@ export const universityRouter = createTRPCRouter({
       z.country_official_name_en as country, 
       z.country_code_alpha_2 as alpha2, 
       z.region_name as continent, 
-      i.resources as images
+      i.resources as images,
+      j.title_zh_baidu
     FROM public.v20250601_university_stats_2020 x 
-    INNER JOIN main.university_directory y ON x.qid = y.qid
-    LEFT JOIN main.university_location z ON x.qid = z.qid
+    INNER JOIN dev.university_directory y ON x.qid = y.qid
+    LEFT JOIN dev.university_location z ON x.qid = z.qid
+    LEFT JOIN dev.university_baidu_baike_information j ON x.qid = j.qid
     LEFT JOIN (
       SELECT DISTINCT ON (qid) qid, resources 
-      FROM main.entity_images
+      FROM dev.entity_images
       ORDER BY qid,
         CASE source_flag
           WHEN 'wikipedia' THEN 1
           WHEN 'wikidata-logo' THEN 2
           ELSE 3
         END ASC,
-        CASE format
+        CASE image_format
             WHEN 'svg' THEN 1      -- 中等优先级
             WHEN 'png'           THEN 2 -- PNG 和 JPG/JPEG 中等优先级
             WHEN 'jpg'           THEN 2
@@ -160,11 +72,11 @@ export const universityRouter = createTRPCRouter({
          -- 第三优先级：根据格式应用不同的排序规则
         CASE
             -- 规则1: 对于SVG，只关心宽高比是否接近1
-            WHEN format = 'svg' THEN
+            WHEN image_format = 'svg' THEN
                 ABS(aspect_ratio - 1)
 
             -- 规则2: 对于PNG/JPG，使用加权综合分数
-            WHEN format IN ('png', 'jpg', 'jpeg', 'gif') THEN
+            WHEN image_format IN ('png', 'jpg', 'jpeg', 'gif') THEN
                 -- 宽高比惩罚 (乘以权重) + 宽度惩罚
                 (ABS(aspect_ratio - 1) * 300) + ABS(width - 300)
             
@@ -181,10 +93,12 @@ export const universityRouter = createTRPCRouter({
             const allEntities: InputEntity[] = allUniversities.map(item => {
 
                 let name = item.name as string
-                if (language == "zh" && item.name_zh) {
+                if (language == "zh" && item.title_zh_baidu) {
+                    name = item.title_zh_baidu as string
+                } else if (language == "zh" && item.name_zh) {
                     name = item.name_zh as string
-
                 }
+
                 return {
                     id: simpleCipher.encrypt(item.qid as string),
                     name,
@@ -230,94 +144,51 @@ export const universityRouter = createTRPCRouter({
             return queryResult;
         }),
 
-    getUniversity: publicProcedure
-        .input(z.object({
-            title: z.string().default("Harvar University"), // 页码，默认为 1
-        }))
-        .query(async ({ ctx, input }) => {
-            const { title } = input;
-
-            const university = await ctx.db
-                .select({
-                    // qid: universitiesScores.qid,
-                    title: universitiesScores.title,
-                    description: universityCore.description,
-                    infobox: universityCore.infobox,
-                    inception: universityCore.inception,
-                    endowment_usd: universityCore.endowment_usd,
-                    staff_count: universityCore.staff_count,
-                    students_count: universityCore.students_count,
-                    lat: universityCore.lat,
-                    lon: universityCore.lon,
-                    global_score: universitiesScores.global_score,
-                    global_rank: universitiesScores.global_rank,
-                    region_name: universityRegions.regionName,
-                    country: universityRegions.countryOfficialNameEn,
-                })
-                .from(universitiesScores)
-                .leftJoin(universityRegions, eq(universitiesScores.qid, universityRegions.qid))
-                .leftJoin(universityCore, eq(universitiesScores.qid, universityCore.qid))
-                .where(eq(universitiesScores.title, title))
-                .limit(1);
-
-            return {
-                ...university[0],
-                logo: "/asset/img/Harvard_University_coat_of_arms.svg",
-                city: "",
-                type: "",
-                alumni: [
-                    { name: "钱学森", avatar: "/qian-xuesen.jpg", bio: "中国航天之父" },
-                    { name: "杨振宁", avatar: "/yang-zhenning.jpg", bio: "诺贝尔物理学奖获得者" }
-                ],
-                photos: [
-                    { src: "/campus-1.jpg", alt: "清华园" },
-                    { src: "/campus-2.jpg", alt: "图书馆" }
-                ],
-                news: [
-                    { title: "清华大学发布2023年度科研成果", date: "2023-12-15", source: "清华大学新闻网" }
-                ],
-                rankings: [
-                    { name: "QS", rank: 25, source: "QS World University Rankings 2024", updated: "2023-06-01" },
-                    { name: "THE", rank: 16, source: "Times Higher Education 2024", updated: "2023-09-01" }
-                ],
-            };
-        }),
-
 
     getUniversityV1: publicProcedure
         .input(z.object({
-            name: z.string().default("Harvar University"),
+            id: z.string().default("Harvar University"),
             language: z.string().default("en"),
         }))
         .query(async ({ ctx, input }) => {
-            const { name, language } = input;
+            const { id, language } = input;
 
-            const qid_record = await ctx.db.execute(sql`SELECT qid FROM main.university_directory 
-                WHERE title_en_wikipedia ILIKE ${name} OR title_zh_wikipedia ILIKE ${name} LIMIT 1`)
-            if (qid_record.length === 0) {
-                return
-            }
-            const qid = qid_record[0]?.qid as string;
+            const qid = simpleCipher.decrypt(id)
+            console.log("qid", qid)
 
             const university_record = await ctx.db.execute(sql`SELECT  x.title_en_wikipedia as name, 
                     x.qid, 
                     x.title_en_wikipedia as name, 
                     x.title_zh_wikipedia as name_zh, 
-                    x.identifiers ->> 'baidu_cn_name' as baidu_cn_name,
+                    j.title_zh_baidu as title_zh_baidu,
                     y.inception, 
                     y.description_en as description, 
                     y.infobox_en as infobox,
                     y.social_media as social_media,
-                    y.futures -> 'websites' as websites,
+                    y.websites as websites,
                     z.lat as lat, 
                     z.lon as lon, 
                     j.infobox_zh as infobox_zh, 
                     j.description_zh as description_zh, 
-                    i.resources as logos
-            FROM main.university_directory x 
-            LEFT JOIN prod.university_baidu_baike j ON x.qid = j.qid
-            LEFT JOIN main.university_information y ON x.qid = y.qid
-            LEFT JOIN main.university_location z ON x.qid = z.qid
+                    i.resources as logos,
+                    sb.users ->> 'official' as bilibili_official,
+                    sw.users ->> 'official' as weibo_official,
+                    sy.channel ->> 'official' as youtube_official,
+                    cs.course_data as course_data,
+                    zhg.parsed_data -> 'discipline_stats' as zh_discipline_stats,
+                    zhg.parsed_data -> 'province_score' as zh_province_score,
+                    usul.parsed_data -> 'nces' as nces,
+                    usul.parsed_data -> 'security' as security
+            FROM dev.university_directory x 
+            LEFT JOIN dev.university_information y ON x.qid = y.qid
+            LEFT JOIN dev.university_location z ON x.qid = z.qid
+            LEFT JOIN dev.university_baidu_baike_information j ON x.qid = j.qid
+            LEFT JOIN dev.university_bilibili_link sb ON x.qid = sb.qid
+            LEFT JOIN dev.university_youtube_link sy ON x.qid = sy.qid
+            LEFT JOIN dev.university_weibo_link sw ON x.qid = sw.qid
+            LEFT JOIN dev.university_course cs ON x.qid = cs.qid
+            LEFT JOIN dev.university_gaokao_cn_school_link zhg ON x.qid = zhg.qid
+            LEFT JOIN dev.university_unitid_data_link usul ON x.qid = usul.qid
             LEFT JOIN (
                 SELECT DISTINCT ON (qid) qid, resources FROM main.entity_images
                     ORDER BY qid,
@@ -326,7 +197,7 @@ export const universityRouter = createTRPCRouter({
                     WHEN 'wikidata-logo' THEN 2
                     ELSE 3
                     END ASC,
-                CASE format
+                CASE image_format
                     WHEN 'svg' THEN 1      -- 中等优先级
                     WHEN 'png'           THEN 2 -- PNG 和 JPG/JPEG 中等优先级
                     WHEN 'jpg'           THEN 2
@@ -337,11 +208,11 @@ export const universityRouter = createTRPCRouter({
                 -- 第三优先级：根据格式应用不同的排序规则
                 CASE
                     -- 规则1: 对于SVG，只关心宽高比是否接近1
-                    WHEN format = 'svg' THEN
+                    WHEN image_format = 'svg' THEN
                         ABS(aspect_ratio - 1)
 
                     -- 规则2: 对于PNG/JPG，使用加权综合分数
-                    WHEN format IN ('png', 'jpg', 'jpeg', 'gif') THEN
+                    WHEN image_format IN ('png', 'jpg', 'jpeg', 'gif') THEN
                         -- 宽高比惩罚 (乘以权重) + 宽度惩罚
                         (ABS(aspect_ratio - 1) * 300) + ABS(width - 300)
                     
@@ -364,8 +235,8 @@ export const universityRouter = createTRPCRouter({
 
 
             const alumni_records = await ctx.db.execute(sql`
-SELECT x.title_en_wikidata as name , y.avatar
-FROM main.university_alumnus x
+SELECT x.title_en_wikidata as name , y.avatar, x.title_zh_wikipedia, x.shortdesc
+FROM dev.university_alumnus x
 left join (
     -- 这个子查询为每个 qid 找出唯一且最优的图片
     SELECT DISTINCT ON (qid)
@@ -373,7 +244,7 @@ left join (
         resources #>> '{webp_resize_v1,path}' AS avatar, -- 提取 webp_resize_v1 的值作为文本
         resources #>> '{avatar_v1,path}' AS avatar_check
     FROM
-        main.entity_images
+        dev.entity_images
     WHERE
         resources ? 'webp_resize_v1' -- 关键: 筛选出 resources 字段中包含 'webp_resize_v1' 键的记录
     ORDER BY
@@ -388,18 +259,30 @@ left join (
         created_at DESC
 ) y on x.qid = y.qid
 WHERE ${qid}=ANY(x.educated_at) and x.title_en_wikidata is not null and y.avatar_check is not null
-order by x.wikipedia_in_degree DESC NULLS LAST 
+order by x.indegree_en_wikipedia DESC NULLS LAST 
 limit 20;
   `)
             const famousAlumni: Alumnus[] = []
             alumni_records.forEach(item => {
+                let name = item.name as string
+                if (language === "zh" && item.title_zh_wikipedia) {
+                    name = item.title_zh_wikipedia as string
+                }
                 famousAlumni.push({
-                    name: item.name as string,
+                    name,
+                    alt: item.shortdesc as string,
                     avatar: item.avatar as string
                 })
             })
+            const social_media = university_record[0]?.social_media as Record<string, Array<string>>
+            if (university_record[0]?.bilibili_official)
+                social_media['bilibili'] = [university_record[0]?.bilibili_official as string]
+            if (university_record[0]?.weibo_official)
+                social_media['weibo'] = [university_record[0]?.weibo_official as string]
+            if (university_record[0]?.youtube_official)
+                social_media['youtube'] = [university_record[0]?.youtube_official as string]
 
-            const socialMedia: SocialLink[] = Object.entries(university_record[0]?.social_media as Record<string, Array<string>>)
+            const socialMedia: SocialLink[] = Object.entries(social_media)
                 .map(([key, value]) => {
                     switch (key) {
                         case 'facebook':
@@ -427,6 +310,11 @@ limit 20;
                                 platform: 'youtube',
                                 url: `https://www.youtube.com/channel/${value}`
                             }
+                        case 'weibo':
+                            return {
+                                platform: 'weibo',
+                                url: `https://weibo.com/u/${value}`
+                            }
                         default:
                             return undefined
                     }
@@ -452,15 +340,38 @@ limit 20;
             console.log(website)
             if (language == "en")
                 links.push({ url: `https://en.wikipedia.org/wiki/${university_record[0]?.name}`, title: 'wikipedia' })
-            else if (language == "zh" && university_record[0]?.baidu_cn_name)
-                links.push({ url: `https://baike.baidu.com/item/${university_record[0]?.baidu_cn_name}`, title: 'baike' })
+            else if (language == "zh" && university_record[0]?.title_zh_baidu)
+                links.push({ url: `https://baike.baidu.com/item/${university_record[0]?.title_zh_baidu}`, title: 'baike' })
 
-            const news_record = await ctx.db.execute(sql`
-            SELECT title, published_date, publisher ->> 'title' as publisher, url
-            FROM main.university_news
-            WHERE ${qid} = ANY(qid_list)
-            order by published_date desc
-            limit 6`)
+            let news_record: any[] = []
+            if (language == "en") {
+                news_record = await ctx.db.execute(sql`
+                SELECT title, published_date, publisher ->> 'title' as publisher, url
+                FROM dev.university_news
+                WHERE ${qid} = ANY(qid_list) AND language=${language}
+                order by published_date desc
+                limit 6`)
+            } else {
+                news_record = await ctx.db.execute(sql`
+                SELECT title, published_date, publisher ->> 'title' as publisher, url
+                FROM dev.university_news
+                WHERE ${qid} = ANY(qid_list) AND language=${language} 
+                AND (publisher ->> 'title') IN (
+                    '中国教育在线', 'QQ News', '澎湃新闻', '新浪财经', 'MBAChina', '新华网', 
+                    '搜狐网', '新浪新闻_手机新浪网', '科学网—新闻', '西安交通大学新闻网', 
+                    '北京大学新闻网', '中国科技网', '人民日报', 'mfa.gov.cn', '山东大学新闻网', 
+                    '中国日报网', '人民网国际', '上海交通大学 新闻网', '生物谷', 'guancha.cn', 
+                    '奥一网', '华禹教育网', '联合早报', '懂球帝', '华声在线', '对外经济贸易大学新闻网', 
+                    '凤凰网', '中国农业大学新闻网', '中青在线', '光明网', '紫牛新闻', '同济大学新闻网', 
+                    '人民网', '神州学人', 'chinanews.com.cn', 'Sina Sports', 'China Daily', 'fmprc.gov.cn', 
+                    'nju.edu.cn', 'ecnu.edu.cn', 'Sin Chew Daily', '天津大学新闻网', '盖世汽车', '中国新闻网', 
+                    '上观新闻', '36Kr', '央视网', '西交利物浦大学', '中国科学院', '纽约时报中文网', 
+                    '新京报', '学术桥', '豆瓣', 'tsinghua.edu.cn', '虎嗅', '南开大学新闻', '央广网', 
+                    '复旦大学', '厦门大学新闻网'
+                )
+                order by published_date desc
+                limit 6`)
+            }
 
             const news: NewsArticle[] = []
             news_record.forEach(item => {
@@ -487,12 +398,99 @@ limit 20;
             })
 
             let description = university_record[0]?.description as string
+            if (description) {
+                // 按段落分割
+                const words_count_line = 450
+                const paragraphs = description.split(/\n+/).map(p => p.trim()).filter(Boolean);
+                let result: string[] = [];
+                let wordCount = 0;
+                for (const para of paragraphs) {
+                    const paraWords = para.split(/\s+/);
+                    if (wordCount + paraWords.length > words_count_line) break;
+                    result.push(para);
+                    wordCount += paraWords.length;
+                }
+                // 如果没有段落或首段就超长，截断首段
+                if (result.length === 0 && paragraphs.length > 0) {
+                    const firstParaWords = paragraphs?.[0]?.split(/\s+/).slice(0, words_count_line) || [""];
+                    result = [firstParaWords.join(' ')];
+                }
+                description = result.join('\n\n');
+                if (wordCount >= words_count_line || (result.length && result.join(' ').split(/\s+/).length >= words_count_line)) {
+                    description += "...";
+                }
+            }
             let univName = university_record[0]?.name as string
-            if (language == "zh" && university_record[0]?.name_zh)
+            if (language === "zh" && university_record[0]?.title_zh_baidu) {
+                univName = university_record[0]?.title_zh_baidu as string
+            } else if (language == "zh" && university_record[0]?.name_zh)
                 univName = university_record[0]?.name_zh as string
             if (language == "zh" && university_record[0]?.description_zh)
                 description = university_record[0]?.description_zh as string
 
+            const onlineCoursesZh: OnlineCourse[] = []
+            const onlineCoursesEn: OnlineCourse[] = []
+            const course_data = university_record[0]?.course_data as Record<string, any>
+
+            course_data?.course_163?.forEach((item: any) => {
+                onlineCoursesZh.push({
+                    title: item.title,
+                    videoId: "",
+                    imageUrl: item.image,
+                    source: 'course_163',
+                    courseUrl: item.course_url,
+                })
+            })
+
+            course_data?.course_chinaooc?.map((item: any) => {
+                onlineCoursesZh.push({
+                    title: item.title,
+                    videoId: "",
+                    imageUrl: item.image,
+                    source: 'course_chinaooc',
+                    courseUrl: item.course_url,
+                })
+            })
+
+            course_data?.course_youtube?.map((item: any) => {
+                onlineCoursesEn.push({
+                    title: item.title,
+                    videoId: "",
+                    imageUrl: item.image,
+                    source: 'course_chinaooc',
+                    courseUrl: item.course_url,
+                })
+            })
+
+            let onlineCourses: OnlineCourse[] = []
+            if (language === "zh") {
+                onlineCourses.push(
+                    ...onlineCoursesZh, ...onlineCoursesEn
+                )
+            } else {
+                onlineCourses.push(
+                    ...onlineCoursesEn, ...onlineCoursesZh,
+                )
+            }
+            onlineCourses = onlineCourses.slice(0, 10)
+
+            // zh_discipline_stats
+            const disciplineStatsZh = university_record[0]?.zh_discipline_stats as DisciplineStatsZh | null
+            if (disciplineStatsZh?.phd)
+                disciplineStatsZh.phd = disciplineStatsZh?.phd.slice(0, 2)
+            if (disciplineStatsZh?.master)
+                disciplineStatsZh.master = disciplineStatsZh?.master.slice(0, 2)
+            if (disciplineStatsZh?.subject)
+                disciplineStatsZh.subject = disciplineStatsZh?.subject.slice(0, 2)
+
+            // zh_province_score
+            const provinceScoreZh = university_record[0]?.zh_province_score as ProvenceScoreZh[] | null
+
+            // nces & security
+            const nces = university_record[0]?.nces as UsNcesUniversityData | null
+            const security = university_record[0]?.security as UsNcesSecurityData[] | null
+            if (nces && security)
+                nces.campus_safety = security
 
             const result: UniversityDetailsResult = {
                 id: simpleCipher.encrypt(qid),
@@ -511,13 +509,10 @@ limit 20;
                 famousAlumni,
                 news,
                 socials: socialMedia,
-                onlineCourses: [
-                    {
-                        title: "a",
-                        videoId: "a",
-                        source: 'youtube'
-                    }
-                ],
+                onlineCourses,
+                disciplineStatsZh,
+                provinceScoreZh,
+                nces,
             }
             return result
 

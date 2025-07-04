@@ -9,7 +9,8 @@ import {
 import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
 import type { FilterOptions } from "~/types/university";
-import { isoEnCountryCodes } from "~/lib/geo";
+import { isoEnCountryCodes, isoZhCountryCodes } from "~/lib/geo";
+import { useLocale, useTranslations } from "next-intl";
 
 export const regionCountries = [
   "CN",
@@ -32,6 +33,14 @@ export const continents = [
   "Africa",
   "Oceania"
 ];
+
+export const continentsTranslations: Record<string, string> = {
+  "Americas": "美洲",
+  "Europe": "欧洲",
+  "Asia": "亚洲",
+  "Africa": "非洲",
+  "Oceania": "大洋洲"
+};
 
 interface FilterDialogProps {
   open: boolean;
@@ -72,24 +81,25 @@ export const FilterDialog: React.FC<FilterDialogProps> = ({
     });
     onOpenChange(false);
   };
-
+  const local = useLocale();
+  const t = useTranslations("FilterDialog");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="md:max-w-3xl sm:max-w-sm">
         <DialogHeader className="text-muted-foreground">
-          <DialogTitle>Filter Universities</DialogTitle>
+          <DialogTitle>{t('filter-universities')}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6 pt-4">
           <div className="space-y-3">
-            <Label className="text-base font-semibold">Region</Label>
+            <Label className="text-base font-semibold">{t('region')}</Label>
             <div>
-              <Button variant={filterOptions.region === 'global' ? 'default' : 'outline'} onClick={handleGlobalClick}>Global (Show All)</Button>
+              <Button variant={filterOptions.region === 'global' ? 'default' : 'outline'} onClick={handleGlobalClick}>{t('global-show-all')}</Button>
             </div>
           </div>
 
           <div className="space-y-3">
-            <Label className="text-base font-semibold">Hot Region Countries</Label>
+            <Label className="text-base font-semibold">{t('hot-region-areas')}</Label>
             <div className="flex flex-wrap gap-2">
               {regionCountries.map((country) => (
                 <Button
@@ -97,14 +107,14 @@ export const FilterDialog: React.FC<FilterDialogProps> = ({
                   variant={filterOptions.region === 'regions' && filterOptions.selectedCountries.includes(country) ? 'default' : 'outline'}
                   onClick={() => handleCountryClick(country)}
                 >
-                  {isoEnCountryCodes[country]}
+                  {local === "en" ? isoEnCountryCodes[country] : isoZhCountryCodes[country]}
                 </Button>
               ))}
             </div>
           </div>
 
           <div className="space-y-3">
-            <Label className="text-base font-semibold">Continents</Label>
+            <Label className="text-base font-semibold">{t('continents')}</Label>
             <div className="flex flex-wrap gap-2">
               {continents.map((continent) => (
                 <Button
@@ -112,7 +122,7 @@ export const FilterDialog: React.FC<FilterDialogProps> = ({
                   variant={filterOptions.region === 'continents' && filterOptions.selectedContinents.includes(continent) ? 'default' : 'outline'}
                   onClick={() => handleContinentClick(continent)}
                 >
-                  {continent}
+                  {local === "en" ? continent : continentsTranslations[continent]}
                 </Button>
               ))}
             </div>

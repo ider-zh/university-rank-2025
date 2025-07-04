@@ -1,4 +1,5 @@
 
+import { useTranslations } from 'next-intl';
 import React from 'react';
 import { Pagination, PaginationEllipsis, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "~/components/ui/pagination";
 
@@ -59,16 +60,16 @@ export const PaginationControls: React.FC<PaginationControlsProps> = ({
   };
 
   const pageNumbers = getPageNumbers();
-
+  const t = useTranslations();
   return (
     <div className="flex items-center justify-between">
       <div className="text-sm text-muted-foreground">
-        Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, totalItems)} of {totalItems} universities
+        {t('showing')} {startIndex + 1}-{Math.min(startIndex + itemsPerPage, totalItems)} {t('of')} {totalItems} {t('universities')}
       </div>
 
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-2 whitespace-nowrap">
-          <span className="text-sm">Go to page:</span>
+          <span className="text-sm">{t('go-to-page')}:</span>
           <input
             type="number"
             min="1"
@@ -82,7 +83,7 @@ export const PaginationControls: React.FC<PaginationControlsProps> = ({
             }}
             className="w-16 px-2 py-1 border border-gray-300 rounded text-center text-sm"
           />
-          <span className="text-sm">of {totalPages}</span>
+          <span className="text-sm">{t('of')} {totalPages}</span>
         </div>
 
         <Pagination>

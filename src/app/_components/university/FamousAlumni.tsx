@@ -14,7 +14,7 @@ const FamousAlumni: React.FC<Props> = ({ alumni }) => {
   return (
     <TooltipProvider delayDuration={200}>
       <div className="relative">
-        <div className="flex space-x-4 overflow-x-auto pb-4">
+        <div className="flex space-x-0 overflow-x-auto pb-2">
           {alumni.map((person, index) => (
             <AlumnusItem key={index} person={person} />
           ))}

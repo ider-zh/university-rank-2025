@@ -1,11 +1,11 @@
 'use client'
 import React, { useState } from "react";
-import { FilterDialog } from "./_components/FilterDialog";
-import { ConfigureDialog } from "./_components/ConfigureDialog";
-import { useUniversityRank } from "./hooks/useUniversityRank";
-import { Controls } from "./_components/rankings/Controls";
-import { RankingsTable } from "./_components/rankings/RankingsTable";
-import { PaginationControls } from "./_components/rankings/PaginationControls";
+import { FilterDialog } from "~/app/_components/FilterDialog";
+import { ConfigureDialog } from "~/app/_components/ConfigureDialog";
+import { useUniversityRank } from "~/app/hooks/useUniversityRank";
+import { Controls } from "~/app/_components/rankings/Controls";
+import { RankingsTable } from "~/app/_components/rankings/RankingsTable";
+import { PaginationControls } from "~/app/_components/rankings/PaginationControls";
 import { useTranslations } from 'next-intl';
 const Index = () => {
     const [isFilterOpen, setIsFilterOpen] = useState(false);

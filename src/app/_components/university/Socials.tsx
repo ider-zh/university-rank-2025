@@ -4,7 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
 import { Button } from '~/components/ui/button';
 import type { SocialLink } from '~/types/university';
 import { Linkedin, X as XIcon } from 'lucide-react';
-import { SiMeta, SiFacebook, SiYoutube, SiBilibili, SiInstagram } from '@icons-pack/react-simple-icons';
+import { SiMeta, SiFacebook, SiYoutube, SiBilibili, SiInstagram, SiSinaweibo } from '@icons-pack/react-simple-icons';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   socials: SocialLink[];
@@ -18,13 +19,15 @@ const socialIcons = {
   youtube: <SiYoutube className="h-4 w-4" />,
   bilibili: <SiBilibili className="h-4 w-4" />,
   instagram: <SiInstagram className="h-4 w-4" />,
+  weibo: <SiSinaweibo className="h-4 w-4" />,
 };
 
 const Socials: React.FC<Props> = ({ socials }) => {
+  const t = useTranslations();
   return (
     <Card className="h-full">
       <CardHeader>
-        <CardTitle>Social Media</CardTitle>
+        <CardTitle>{t('social-media')}</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex flex-wrap gap-2">

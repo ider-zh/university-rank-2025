@@ -23,6 +23,12 @@
     /* Colors (based on shadcn/ui naming convention) -
        !! IMPORTANT !!: You must replace these HSL values with your actual theme colors.
     */
+    .BMap_cpyCtrl{
+      display:none;
+    }
+    .anchorBL{
+      display:none;
+    }
     --background: 0 0% 100%;
 	 --muted-foreground: oklch(0.551 0.0234 264.36); /* <-- 变量在这里定义 */
     /* --foreground: 224 71.4% 4.1%;
@@ -260,21 +266,3 @@
 	}
 }
 
-
-
-/* 定义一个淡入动画 */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px); /* Optional: a slight upward movement */
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* 应用于需要动画的容器 */
-.fade-in {
-  animation: fadeIn 0.4s ease-in-out;
-}

@@ -9,8 +9,8 @@ import { Star, Briefcase, Users, Quote, Globe } from "lucide-react";
 import { AvatarImage } from '@radix-ui/react-avatar';
 import { isoEnCountryCodes, isoZhCountryCodes } from '~/lib/geo';
 
+import { useLocale, useTranslations } from 'next-intl';
 import * as OpenCC from 'opencc-js';
-import { useLocale } from 'next-intl';
 
 const converter = OpenCC.Converter({ from: 'hk', to: 'cn' });
 const getRankDecoration = (rank: number) => {
@@ -47,15 +47,16 @@ export const RankingsTable: React.FC<RankingsTableProps> = ({
   startIndex,
 }) => {
   const language = useLocale()
+  const t = useTranslations("RankingTable");
   return (
     <div className="bg-card rounded-lg shadow-md overflow-hidden mb-6">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-16 text-center">Rank</TableHead>
-            <TableHead>University</TableHead>
-            <TableHead>Region</TableHead>
-            <TableHead className="text-right">Overall Score</TableHead>
+            <TableHead className="w-16 text-center">{t('rank')}</TableHead>
+            <TableHead>{t('university')}</TableHead>
+            <TableHead>{t('region')}</TableHead>
+            <TableHead className="text-right">{t('overall-score')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -104,7 +105,7 @@ export const RankingsTable: React.FC<RankingsTableProps> = ({
                         </Avatar>
                         <HoverCard openDelay={200} closeDelay={100}>
                           <HoverCardTrigger asChild>
-                            <Link href={`/university?name=${university.name}&rank=${university.rank}`} target="_blank" className="hover:underline font-semibold text-foreground/90">
+                            <Link href={`/university/${university.id}?rank=${university.rank}`} target="_blank" className="hover:underline font-semibold text-foreground/90">
                               {converter(university.name)}
                             </Link>
                           </HoverCardTrigger>

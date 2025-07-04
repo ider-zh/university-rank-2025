@@ -55,6 +55,60 @@ export type UniversityRankQueryResult = {
   score: number;
 }
 
+export type DisciplineStatsItemZh = {
+  name: string;
+  num: number;
+}
+
+export type DisciplineStatsZh = {
+  phd: DisciplineStatsItemZh[];
+  master: DisciplineStatsItemZh[];
+  subject: DisciplineStatsItemZh[];
+}
+
+export type ProvenceScoreZh = Record<string, any>
+
+export interface UsNcesUniversityData {
+  id?: string;
+  name?: string;
+  admission?: { rate?: number; graduation_rate_4yr?: number; graduation_rate_6yr?: number; };
+  academics?: {
+    sat?: { average?: number; writing_range: [number, number]; reading_range?: [number, number]; math_range?: [number, number]; total_range?: [number, number]; };
+    act?: { composite_range?: [number, number]; english_range?: [number, number]; math_range?: [number, number]; writing_range?: [number, number]; };
+    retention_rate?: number;
+    student_faculty_ratio?: number;
+    avg_faculty_salary?: number;
+    faculty_alien?: number;
+  };
+  cost?: {
+    tuition?: { in_state?: number; out_of_state?: number; };
+    financial_aid?: { pell_grant_rate?: number; federal_loan_rate?: number; };
+    average_annual_cost?: number;
+    net_price?: number;
+    room_and_board?: number;
+  };
+  diversity?: {
+    total_undergrads?: number;
+    average_age_of_entry?: number;
+    race_distribution?: Array<{ name: string; value: number }>;
+    gender_ratio?: number;
+    undergraduate_alien?: number;
+  };
+  majors?: Array<{ name: string; value: number }>;
+  outcomes?: {
+    earnings?: { median_6yr?: number; median_10yr?: number; };
+    median_debt?: number;
+    repayment_rate_3yr?: number;
+  };
+  campus_safety?: UsNcesSecurityData[] | null;
+}
+
+export interface UsNcesSecurityData {
+  year: string;
+  event_type: string;
+  value: number;
+}
+
 export interface UniversityDetailsResult {
   id: string;
   name: string;
@@ -73,10 +127,14 @@ export interface UniversityDetailsResult {
     lat: number;
     lon: number;
   };
+  disciplineStatsZh: DisciplineStatsZh | null;
+  provinceScoreZh: ProvenceScoreZh[] | null;
+  nces: UsNcesUniversityData | null;
 }
 
 export interface Alumnus {
   name: string;
+  alt: string;
   avatar: string;
 }
 
@@ -88,14 +146,16 @@ export interface NewsArticle {
 }
 
 export interface SocialLink {
-  platform: 'meta' | 'facebook' | 'x' | 'linkedin' | 'youtube' | 'bilibili' | 'instagram';
+  platform: 'meta' | 'facebook' | 'x' | 'linkedin' | 'youtube' | 'bilibili' | 'instagram' | 'weibo';
   url: string;
 }
 
 export interface OnlineCourse {
   title: string;
   videoId: string;
-  source: 'youtube' | 'bilibili';
+  source: 'course_youtube' | 'course_163' | 'course_chinaooc';
+  imageUrl: string;
+  courseUrl: string;
 }
 
 

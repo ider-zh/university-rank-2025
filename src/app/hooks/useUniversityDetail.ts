@@ -9,10 +9,10 @@ import type {
 
 import { api } from "~/trpc/react";
 
-export const useUniversityDetail = (name: string, language: string) => {
+export const useUniversityDetail = (id: string, language: string) => {
 
   const { data, isLoading } = api.university.getUniversityV1.useQuery({
-    name,
+    id,
     language
   });
 

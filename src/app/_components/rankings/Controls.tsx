@@ -4,8 +4,9 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { SlidersHorizontal, Filter, RotateCcw, Search, ChevronDown } from "lucide-react";
 import type { FilterOptions } from '~/types/university';
-import { isoEnCountryCodes } from '~/lib/geo';
-import { useTranslations } from 'next-intl';
+import { isoEnCountryCodes, isoZhCountryCodes } from '~/lib/geo';
+import { useLocale, useTranslations } from 'next-intl';
+import { continentsTranslations } from '../FilterDialog';
 
 interface ControlsProps {
   onConfigureOpen: () => void;
@@ -24,16 +25,17 @@ export const Controls: React.FC<ControlsProps> = ({
   onSearchChange,
   filterOptions,
 }) => {
+  const local = useLocale()
+  const t = useTranslations('Controls');
   const getFilterText = () => {
     if (filterOptions.region === 'regions' && filterOptions.selectedCountries.length > 0) {
-      return `Country: ${filterOptions.selectedCountries.map((country: string) => isoEnCountryCodes[country]).join(', ')}`;
+      return t('region') + `: ${filterOptions.selectedCountries.map((country: string) => local === "en" ? isoEnCountryCodes[country] : isoZhCountryCodes[country]).join(', ')}`;
     }
     if (filterOptions.region === 'continents' && filterOptions.selectedContinents.length > 0) {
-      return `Continent: ${filterOptions.selectedContinents.join(', ')}`;
+      return t('region') + (local === "en" ? `: ${filterOptions.selectedContinents.join(', ')}` : `: ${filterOptions.selectedContinents.map(item => continentsTranslations[item]).join(', ')}`);
     }
-    return 'Region: Global';
+    return t('region-global');
   };
-  const t = useTranslations('Controls');
 
   return (
     <div className="flex flex-col sm:flex-row gap-4 mb-6 justify-between items-center">

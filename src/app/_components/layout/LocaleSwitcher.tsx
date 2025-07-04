@@ -4,23 +4,42 @@ import * as React from "react";
 import { useLocale, useTranslations } from 'next-intl';
 import { Languages } from "lucide-react"; // 重新引入图标
 import { AnimatePresence, motion } from "framer-motion";
+
 import { locales, type Locale } from "~/i18n/config";
 import { Button } from "~/components/ui/button";
-import { setUserLocale, } from '~/server/locale';
+
+import { usePathname, useRouter } from '~/i18n/navigation';
+import { useParams, useSearchParams } from "next/navigation";
 
 export function LocaleSwitcher() {
-  const [isPending, startTransition] = React.useTransition();
   const t = useTranslations('LocaleSwitcher');
+  const pathname = usePathname();
+  const params = useParams();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  console.log(params)
+
+  const [isPending, startTransition] = React.useTransition();
   const locale = useLocale() as Locale;
 
   const handleToggle = () => {
+
     const currentLocaleIndex = locales.indexOf(locale);
     const nextLocale = locales[(currentLocaleIndex + 1) % locales.length];
+    // startTransition(() => {
+    //   setUserLocale(nextLocale as Locale);
+    // });
     startTransition(() => {
-      setUserLocale(nextLocale as Locale);
-    });
-  };
-
+      router.replace(
+        // @ts-expect-error -- TypeScript will validate that only known `params`
+        // are used in combination with a given `pathname`. Since the two will
+        // always match for the current route, we can skip runtime checks.
+        { pathname, params },
+        { locale: nextLocale }
+      );
+    })
+  }
   return (
     <Button
       variant="outline"

@@ -12,6 +12,7 @@ import { Slider } from "~/components/ui/slider";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table";
 import type { WeightConfig } from "~/types/university";
 import { Award, GraduationCap, Landmark, Users, UsersRound } from 'lucide-react';
+import { useTranslations } from "next-intl";
 
 const parameterIcons: { [key: string]: React.ElementType } = {
   "Reputation": Award,
@@ -34,6 +35,7 @@ export const ConfigureDialog: React.FC<ConfigureDialogProps> = ({
   weightConfig,
   onWeightChange,
 }) => {
+  const t = useTranslations();
   const handleValueChange = (index: number, newValue: number[]) => {
     const newConfig: any = [...weightConfig];
     newConfig[index].value = newValue[0];
@@ -64,7 +66,7 @@ export const ConfigureDialog: React.FC<ConfigureDialogProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="lg:max-w-4xl">
         <DialogHeader>
-          <DialogTitle className="text-muted-foreground">Adjust Ranking Weights</DialogTitle>
+          <DialogTitle className="text-muted-foreground">{t('adjust-ranking-weights')}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6">
@@ -72,11 +74,11 @@ export const ConfigureDialog: React.FC<ConfigureDialogProps> = ({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Parameter</TableHead>
-                  <TableHead className="w-64">Slider</TableHead>
-                  <TableHead className="w-20">Value</TableHead>
-                  <TableHead className="w-20">Weight</TableHead>
-                  <TableHead className="w-20">Enabled</TableHead>
+                  <TableHead>{t('parameter')}</TableHead>
+                  <TableHead className="w-64">{t('slider')}</TableHead>
+                  <TableHead className="w-20">{t('value')}</TableHead>
+                  <TableHead className="w-20">{t('weight')}</TableHead>
+                  <TableHead className="w-20">{t('enabled')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -131,7 +133,7 @@ export const ConfigureDialog: React.FC<ConfigureDialogProps> = ({
               Cancel
             </Button> */}
             <Button onClick={handleApply}>
-              Apply
+              {t('apply')}
             </Button>
           </div>
         </div>

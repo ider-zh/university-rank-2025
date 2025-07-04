@@ -67,7 +67,7 @@ const CampusPhotos: React.FC<Props> = ({ photos }) => {
   return (
     <>
       <Carousel
-        className="w-full"
+        className="w-full "
         plugins={memoizedPlugins}
         onMouseEnter={plugin.current.stop}
         onMouseLeave={plugin.current.reset}
@@ -78,8 +78,8 @@ const CampusPhotos: React.FC<Props> = ({ photos }) => {
         <CarouselContent>
           {photos.map((photo, index) => (
             <CarouselItem key={index}>
-              <div className="p-1">
-                <Card className="overflow-hidden cursor-pointer" onClick={() => handleImageClick(photo.src)}>
+              <div className="p-1 ">
+                <Card className="overflow-hidden cursor-pointer  border-0 shadow-none" onClick={() => handleImageClick(photo.src)}>
                   <CardContent className="flex h-120 items-center justify-center p-0">
                     <img src={photo.src} alt={photo.alt} className="w-full h-full object-cover" />
                   </CardContent>

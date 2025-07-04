@@ -10,6 +10,9 @@ import {
   TooltipTrigger,
 } from "~/components/ui/tooltip";
 
+import * as OpenCC from 'opencc-js';
+
+const converter = OpenCC.Converter({ from: 'hk', to: 'cn' });
 interface Props {
   person: Alumnus;
 }
@@ -25,21 +28,22 @@ const AlumnusItem: React.FC<Props> = ({ person }) => {
     }
   }, [person.name]);
 
-  const nameElement = <p ref={nameRef} className="w-full text-sm font-medium text-center truncate">{person.name}</p>;
+  const nameElement = <p ref={nameRef} className="w-full text-xs font-medium text-center truncate">{person.name}</p>;
 
   return (
     <Link href={`https://en.wikipedia.org/wiki/${person.name}`} target="_blank" rel="noopener noreferrer">
+      {/* // <Link href="#" rel="noopener noreferrer"> */}
       <Card className="flex-shrink-0 w-40 transition-transform duration-200 ease-in-out hover:scale-105 hover:shadow-xl">
         <CardContent className="flex flex-col items-center justify-center p-4">
           <Avatar className="w-[120px] h-[150px] mb-2 rounded-md">
-            <AvatarImage src={"https://seahz.iwuzhen.top:10444/buckets/univ-rank" + person.avatar} className="object-cover aspect-auto" />
+            <AvatarImage src={"https://seahz.iwuzhen.top:10444/buckets/univ-rank" + person.avatar} className="object-cover aspect-auto" alt={person.alt} />
             <AvatarFallback className="rounded-md">{person.name.charAt(0)}</AvatarFallback>
           </Avatar>
           {isTruncated ? (
             <Tooltip>
               <TooltipTrigger asChild>{nameElement}</TooltipTrigger>
               <TooltipContent>
-                <p>{person.name}</p>
+                <p>{converter(person.name)}</p>
               </TooltipContent>
             </Tooltip>
           ) : (

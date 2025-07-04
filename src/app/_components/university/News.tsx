@@ -1,4 +1,5 @@
 
+import { useTranslations } from 'next-intl';
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
 import { formatRelativeTime } from '~/lib/utils';
@@ -9,10 +10,11 @@ interface Props {
 }
 
 const News: React.FC<Props> = ({ news }) => {
+  const t = useTranslations();
   return (
     <Card className="h-full">
       <CardHeader>
-        <CardTitle>Latest News</CardTitle>
+        <CardTitle>{t('latest-news')}</CardTitle>
       </CardHeader>
       <CardContent>
         <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
