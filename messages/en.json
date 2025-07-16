@@ -22,7 +22,9 @@
     "search_placeholder": "Search by university name...",
     "reset": "Reset",
     "region": "Region",
-    "region-global": "Region: Global"
+    "region-global": "Region: Global",
+    "discipline": "Discipline",
+    "discipline-global": "Without discipline distinction | Select discipline"
   },
   "filter-universities": "Filter Universities",
   "FilterDialog": {
@@ -160,13 +162,13 @@
     "national_key_discipline_secondary_level": "National Key Discipline (Secondary Level)",
     "doctoral_degree_authorization_point_secondary_discipline": "Doctoral Degree Authorization Point for Secondary Discipline"
   },
-  "score-line": "Score Line",
+  "score-line": "Admission score",
   "us_nces_pannal": {
     "admissionTitle": "Admissions & Graduation",
     "academicEnvTitle": "Academic Environment",
     "outcomesTitle": "Outcomes",
-    "satTitle": "SAT Scores",
-    "actTitle": "ACT Scores",
+    "satTitle": "SAT Range",
+    "actTitle": "ACT Range",
     "costTitle": "Cost & Financial Aid",
     "diversityTitle": "Student Diversity",
     "majorsTitle": "Popular Majors",
@@ -181,10 +183,10 @@
     "medianDebt": "Median student loan debt",
     "repaymentRate3yr": "3-year student loan repayment rate",
     "satAverage": "SAT Average",
-    "satTotalRange": "Total Range",
+    "satTotalRange": "SAT Total Range",
     "satMath": "Math",
-    "satReading": "Reading",
-    "actComposite": "ACT Composite",
+    "satReading": "Reading & Writing",
+    "actComposite": "ACT Composite Range",
     "actEnglish": "English",
     "actMath": "Math",
     "actWriting": "Writing",
@@ -254,5 +256,30 @@
     "Moderate Risk": "Moderate Risk",
     "High Risk": "High Risk",
     "year": "year"
+  },
+  "discipline_map": {
+    "Art": "Art",
+    "Biology": "Biology",
+    "Business": "Business",
+    "Chemistry": "Chemistry",
+    "Computer science": "Computer science",
+    "Economics": "Economics",
+    "Engineering": "Engineering",
+    "Engineering disciplines": "Engineering disciplines",
+    "Environmental science": "Environmental science",
+    "Geography": "Geography",
+    "Geology": "Geology",
+    "History": "History",
+    "Materials science": "Materials science",
+    "Mathematics": "Mathematics",
+    "Medicine": "Medicine",
+    "Philosophy": "Philosophy",
+    "Physics": "Physics",
+    "Political science": "Political science",
+    "Psychology": "Psychology",
+    "Sociology": "Sociology",
+    "clear": "Clear Selection",
+    "discipline-selector": "discipline selector",
+    "select-one": "Please select one item from the following list of disciplines."
   }
 }

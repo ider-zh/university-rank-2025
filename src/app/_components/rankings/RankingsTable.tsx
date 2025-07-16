@@ -5,7 +5,6 @@ import { Avatar, AvatarFallback } from "~/components/ui/avatar";
 import { Skeleton } from "~/components/ui/skeleton";
 import type { UniversityRankQueryResult } from '~/types/university';
 import { HoverCard, HoverCardTrigger } from "~/components/ui/hover-card";
-import { Star, Briefcase, Users, Quote, Globe } from "lucide-react";
 import { AvatarImage } from '@radix-ui/react-avatar';
 import { isoEnCountryCodes, isoZhCountryCodes } from '~/lib/geo';
 
@@ -96,9 +95,9 @@ export const RankingsTable: React.FC<RankingsTableProps> = ({
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-4">
-                        <Avatar className="w-10 h-10 rounded-sm">
-                          <AvatarImage src={"https://seahz.iwuzhen.top:10444/buckets/univ-rank" + university.logo} alt={university.name} />
+                      <div className="flex items-center gap-4 ">
+                        <Avatar className="w-10 h-10 rounded-sm ">
+                          <AvatarImage src={"https://seahz.iwuzhen.top:10444/buckets/univ-rank" + university.logo + "?width=62"} alt={university.name} className="bg-transparent" />
                           <AvatarFallback>
                             {university.name.charAt(0)}
                           </AvatarFallback>

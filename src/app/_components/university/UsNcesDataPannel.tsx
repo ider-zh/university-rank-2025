@@ -72,10 +72,65 @@ const ScoreRangeBar = ({ label, icon: Icon, range, max, color = 'green' }) => {
 const MajorsPieChart = ({ data }) => {
 
     const t = useTranslations("us_nces_pannal");
-    const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#AF19FF', '#FF19AF', '#19AFFF', '#FF5733', '#C70039', '#900C3F'];
+    const COLORS = [
+        '#0088FE', // blue
+        '#00C49F', // teal
+        '#FFBB28', // yellow
+        '#AF19FF', // purple
+        '#FF19AF', // pink
+        '#19AFFF', // light blue
+        '#FF5733', // red-orange
+        '#FF6F61', // coral
+        '#C70039', // dark red
+        '#2ECC40', // green
+        '#FF8042', // orange
+    ];
     const translatedData = data.map(major => ({ ...major, name: t(`majors.${major.name}`) }));
-    return (<ResponsiveContainer width="100%" height={250}><PieChart><Pie data={translatedData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} fill="#8884d8" paddingAngle={2} dataKey="value" nameKey="name" stroke="none">{data.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}</Pie><RechartsTooltip content={({ active, payload }) => { if (active && payload?.length) { return (<div className="bg-white/80 dark:bg-black/80 backdrop-blur-sm p-2 border border-gray-300 dark:border-gray-700 rounded-lg shadow-lg"><p className="font-bold text-gray-800 dark:text-gray-100">{`${payload[0].name}`}</p><p className="text-sm text-indigo-500 dark:text-indigo-400">{`占比: ${payload[0].value}%`}</p></div>); } return null; }} /><Legend iconSize={10} layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{ fontSize: '12px', marginTop: '10px' }} /></PieChart></ResponsiveContainer>);
+    console.log("translatedData", translatedData)
+    return (<ResponsiveContainer width="100%" height={250}>
+        <PieChart>
+            <Pie data={translatedData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} fill="#8884d8" paddingAngle={2} dataKey="value" nameKey="name" stroke="none">
+                {data.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
+            </Pie>
+            <RechartsTooltip content={({ active, payload }) => { if (active && payload?.length) { return (<div className="bg-white/80 dark:bg-black/80 backdrop-blur-sm p-2 border border-gray-300 dark:border-gray-700 rounded-lg shadow-lg"><p className="font-bold text-gray-800 dark:text-gray-100">{`${payload[0].name}`}</p><p className="text-sm text-indigo-500 dark:text-indigo-400">{`占比: ${payload[0].value}%`}</p></div>); } return null; }} />
+            {/* <Legend iconSize={14} layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{ fontSize: '12px', marginTop: '10px' }} /> */}
+            <Legend
+                iconSize={14}
+                layout="vertical"
+                verticalAlign="middle"
+                align="right"
+                wrapperStyle={{ fontSize: '12px', marginTop: '10px' }}
+                content={renderLegend}
+            />
+        </PieChart>
+    </ResponsiveContainer>);
 };
+
+const renderLegend = (props) => {
+    const { payload } = props;
+    return (
+        <div className='align-right flex flex-col'>
+            {
+                payload
+                    .reverse()
+                    .sort((a, b) => {
+                        // If a.value is "Other", put it last
+                        if (a.value === "Other") return 1;
+                        if (b.value === "Other") return -1;
+                        // Otherwise, sort by value descending
+                        return b.payload.value - a.payload.value;
+                    })
+                    .map((entry, index) => (
+                        <span key={`item-${index}`}>
+                            <div style={{ display: 'inline-block', width: '12px', height: '12px', backgroundColor: entry.color }}></div>
+                            {entry.value}
+                        </span>
+                    ))
+            }
+        </div>
+    );
+}
+
 const RaceRadarChart = ({ data }) => {
     const t = useTranslations("us_nces_pannal");
     const fullMark = data?.length > 0 ? Math.ceil(Math.max(...data.map(d => d.value)) / 10) * 10 : 0;
@@ -130,9 +185,12 @@ function UniversityDashboard({ data: initialData }: { data: UsNcesUniversityData
                     </CardHeader>
                     <CardContent>
                         {data.academics?.sat?.average != null && <div className="text-center">
-                            <p className="text-sm text-gray-500">{t('satAverage',)}</p>
+                            {/* <p className="text-sm text-gray-500">{t('satAverage',)}</p>
                             <p className="text-5xl font-bold text-green-600 dark:text-green-400">{data.academics.sat.average}</p>
-                            {data.academics.sat.total_range && <p className="text-xs text-gray-400">{t('satTotalRange',)}: {data.academics.sat.total_range.join('-')}</p>}
+                            {data.academics.sat.total_range && <p className="text-xs text-gray-400">{t('satTotalRange',)}: {data.academics.sat.total_range.join('-')}</p>} */}
+                            {data.academics.sat.total_range && <><p className="text-sm text-gray-500">{t('satTotalRange',)}</p>
+                                <p className="text-5xl font-bold text-green-600 dark:text-green-400">{data.academics.sat.total_range.join('-')}</p></>}
+                            <p className="text-xs text-gray-400">{t('satAverage',)}:{data.academics.sat.average}</p>
                         </div>}
                         {/* {data.academics.sat.writing_range && <ScoreRangeBar label={t('actWriting',)} icon={PenTool} range={data.academics.sat.writing_range} max={800} color="blue" />} */}
                         {data.academics?.sat?.math_range && <ScoreRangeBar label={t('satMath',)} icon={Calculator} range={data.academics.sat.math_range} max={800} color="blue" />}
@@ -146,13 +204,20 @@ function UniversityDashboard({ data: initialData }: { data: UsNcesUniversityData
                         <HelpCard file="act-help.md" className="mt-0 pt-0 ml-2" />
                     </CardHeader>
                     <CardContent>
-                        {data.academics?.act?.composite_range && <div className="text-center">
+                        {data.academics?.act?.composite_range && (
+                            <div className="flex flex-col justify-center items-center h-full text-center flex-1">
+                                <p className="text-sm text-gray-500">{t('actComposite',)}</p>
+                                <p className="text-5xl font-bold text-purple-600 dark:text-purple-400">{data.academics.act.composite_range.join('-')}</p>
+                                <p className="text-xs text-gray-400">&nbsp;</p>
+                            </div>
+                        )}
+                        {/* {data.academics?.act?.composite_range && <div className="text-center">
                             <p className="text-sm text-gray-500">{t('actComposite',)}</p>
                             <p className="text-5xl font-bold text-purple-600 dark:text-purple-400">{data.academics.act.composite_range.join('-')}</p>
                             <p className="text-xs text-gray-400">&nbsp;</p>
-                        </div>}
-                        {data.academics?.act?.math_range && <ScoreRangeBar label={t('actMath',)} icon={Calculator} range={data.academics.act.math_range} max={36} color="blue" />}
-                        {data.academics?.act?.english_range && <ScoreRangeBar label={t('actEnglish',)} icon={Languages} range={data.academics.act.english_range} max={36} color="purple" />}
+                        </div>} */}
+                        {/* {data.academics?.act?.math_range && <ScoreRangeBar label={t('actMath',)} icon={Calculator} range={data.academics.act.math_range} max={36} color="blue" />}
+                        {data.academics?.act?.english_range && <ScoreRangeBar label={t('actEnglish',)} icon={Languages} range={data.academics.act.english_range} max={36} color="purple" />} */}
                         {/* {data.academics.act.writing_range && <ScoreRangeBar label={t('actWriting',)} icon={PenTool} range={data.academics.act.writing_range} max={12} color="red" />} */}
                     </CardContent>
                 </Card>}

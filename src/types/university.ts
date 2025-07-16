@@ -15,6 +15,7 @@ export const UniversityRankQueryInput = z.object({
   continents: z.array(z.string()).nullable(),
   countries: z.array(z.string()).nullable(),
   searchTerm: z.string().nullable(),
+  discipline: z.string().nullable(),
 })
 
 export interface PaginatedResponse<T> {
@@ -126,6 +127,7 @@ export interface UniversityDetailsResult {
   location: {
     lat: number;
     lon: number;
+    alpha2: string;
   };
   disciplineStatsZh: DisciplineStatsZh | null;
   provinceScoreZh: ProvenceScoreZh[] | null;
@@ -172,3 +174,28 @@ export interface WeightConfig {
   weight: number;
   enabled: boolean;
 }
+
+
+// 学科类型字面量联合
+export type DisciplineType =
+  | "Art"
+  | "Biology"
+  | "Business"
+  | "Chemistry"
+  | "Computer science"
+  | "Economics"
+  | "Engineering"
+  | "Engineering disciplines"
+  | "Environmental science"
+  | "Geography"
+  | "Geology"
+  | "History"
+  | "Materials science"
+  | "Mathematics"
+  | "Medicine"
+  | "Philosophy"
+  | "Physics"
+  | "Political science"
+  | "Psychology"
+  | "Sociology"
+  | "All";

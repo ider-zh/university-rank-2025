@@ -18,7 +18,6 @@ export function LocaleSwitcher() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  console.log(params)
 
   const [isPending, startTransition] = React.useTransition();
   const locale = useLocale() as Locale;

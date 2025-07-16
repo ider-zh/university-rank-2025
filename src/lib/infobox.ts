@@ -154,7 +154,7 @@ export function processInfoBox(raw: Record<string, string>): ProcessedInfoBox {
         })
         .map(([key, value]) => ({
             key: prettifyKey(key),
-            value: value.trim()
+            value: value?.trim() ?? ''
         }));
 
     const rawMap = new Map<string, string>();
@@ -195,7 +195,7 @@ export function processInfoBox(raw: Record<string, string>): ProcessedInfoBox {
         if (left[i]) merged.push(left[i]!);
         if (right[i]) merged.push(right[i]!);
     }
-
+    console.log("merged", merged)
     return merged;
 
 }

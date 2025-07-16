@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect, type JSX, type FC } from 'react';
+import React, { useState, useMemo, useRef, useEffect, type JSX, type FC, useCallback } from 'react';
 // FIX: Using a different CDN (esm.sh) which has better compatibility with various runtimes.
 import {
     useReactTable,
@@ -385,6 +385,41 @@ function AdvancedDataTable({ data, filterKeys, initialColumnConfig = {}, default
 }
 
 export default function App({ data, className = '' }: { data: ProvenceScoreZh[]; className?: string }) {
+
+
+    const [province, setProvince] = useState("北京");
+
+    const [loading, setLoading] = useState(true);
+    const fetchProvince = useCallback(async () => {
+        try {
+            const response = await fetch(
+                'https://restapi.amap.com/v3/ip?output=json&key=0213a0665884e03b0193c364b551f588'
+            );
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+
+            // 处理API返回的省份数据
+            if (data.status === '1' && data.province && data.province.length > 0) {
+                setProvince(data.province.slice(0, 2));
+                console.log("data.province.slice(0, 2)", data.province.slice(0, 2))
+            } else {
+                setError(new Error('无法获取省份信息'));
+            }
+        } catch (err) {
+            setError(err);
+        } finally {
+            setLoading(false)
+        }
+    }, []);
+
+    // 在组件挂载时执行一次请求
+    useEffect(() => {
+        fetchProvince();
+    }, [fetchProvince]);
     // 定义哪些字段需要成为筛选器
     const filterableFields = ['local_province_name', 'year', 'local_type_name'];
 
@@ -410,11 +445,16 @@ export default function App({ data, className = '' }: { data: ProvenceScoreZh[];
     ];
 
     const defaultFilters = {
-        local_province_name: '北京',
+        local_province_name: province,
         year: '2024',
     };
 
+    if (loading) {
+        return <div>加载中...</div>;
+    }
+
     return (
+
         <AdvancedDataTable
             data={data}
             filterKeys={filterableFields}
@@ -425,3 +465,7 @@ export default function App({ data, className = '' }: { data: ProvenceScoreZh[];
 
     );
 }
+function setError(err: unknown) {
+    throw new Error('Function not implemented.');
+}
+

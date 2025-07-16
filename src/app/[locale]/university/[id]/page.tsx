@@ -89,7 +89,10 @@ const UniversityDetails = () => {
                                     <CardTitle className="font-serif">{t('location')}</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <BaiduUniversityMap lat={university.location.lat} lon={university.location.lon} />
+                                    {university.location.alpha2 === "CN" ?
+                                        <BaiduUniversityMap lat={university.location.lat} lon={university.location.lon} />
+                                        : <UniversityMap lat={university.location.lat} lon={university.location.lon} />
+                                    }
                                 </CardContent>
                             </Card>
                         )}

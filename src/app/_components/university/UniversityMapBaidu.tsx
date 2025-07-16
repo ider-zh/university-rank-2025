@@ -22,9 +22,8 @@ const BaiduMapEmbed: React.FC<{ lat: number; lon: number }> = ({ lat, lon }) => 
       if (data.status === BMAP_STATUS_SUCCESS) {
         const bdPoint = data.points[0];
         map.current = new BMapGL.Map(mapContainer.current!);
-        map.current.centerAndZoom(bdPoint, 15);
+        map.current.centerAndZoom(bdPoint, 16);
         map.current.enableScrollWheelZoom(false);
-        // map.current.addControl(new BMapGL.ZoomControl());
         map.current.addOverlay(new BMapGL.Marker(bdPoint));
       }
     });
@@ -64,8 +63,9 @@ const BaiduUniversityMap: React.FC<{ lat: number; lon: number }> = ({ lat, lon }
 
 
   return (
-    <div className="w-full h-[500px] rounded-lg bg-gray-100 flex items-center justify-center">
+    <div className="relative w-full h-[500px] rounded-lg bg-gray-100 flex items-center justify-center">
       {/* 2. 在 src 中添加 callback 参数 */}
+
       <Script
         src={`https://api.map.baidu.com/api?v=2.0&type=webgl&ak=${baiduMapAK}&callback=onBaiduMapApiLoad`}
         // src={`https://api.map.baidu.com/getscript?v=2.0&ak=W8G1VEhRLFbgcE2GUABhWZka`}
@@ -80,6 +80,8 @@ const BaiduUniversityMap: React.FC<{ lat: number; lon: number }> = ({ lat, lon }
       ) : (
         <div>Loading Map API...</div>
       )}
+
+      <div className="absolute inset-0 z-10 bg-transparent cursor-not-allowed" />
     </div>
   );
 };

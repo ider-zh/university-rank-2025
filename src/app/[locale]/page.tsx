@@ -7,9 +7,11 @@ import { Controls } from "~/app/_components/rankings/Controls";
 import { RankingsTable } from "~/app/_components/rankings/RankingsTable";
 import { PaginationControls } from "~/app/_components/rankings/PaginationControls";
 import { useTranslations } from 'next-intl';
+import DisciplineDialog from "../_components/rankings/DisciplineDialog";
 const Index = () => {
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [isConfigureOpen, setIsConfigureOpen] = useState(false);
+    const [isDisplineOpen, setIsDisplineOpen] = useState(false);
     const t = useTranslations('HomePage');
     const {
         isLoading,
@@ -22,6 +24,8 @@ const Index = () => {
         itemsPerPage,
         startIndex,
         filterOptions,
+        setDiscipline,
+        discipline,
         setSearchTerm,
         setFilterOptions,
         setWeightConfig,
@@ -43,10 +47,12 @@ const Index = () => {
                 <Controls
                     onConfigureOpen={() => setIsConfigureOpen(true)}
                     onFilterOpen={() => setIsFilterOpen(true)}
+                    onDisplineOpen={() => setIsDisplineOpen(true)}
                     onReset={handleReset}
                     searchTerm={searchTerm}
                     onSearchChange={setSearchTerm}
                     filterOptions={filterOptions}
+                    discipline={discipline}
                 />
 
                 <RankingsTable
@@ -78,6 +84,13 @@ const Index = () => {
                     onOpenChange={setIsConfigureOpen}
                     weightConfig={weightConfig}
                     onWeightChange={setWeightConfig}
+                />
+
+                <DisciplineDialog
+                    open={isDisplineOpen}
+                    onOpenChange={setIsDisplineOpen}
+                    selectedDiscipline={discipline}
+                    setSelectedDiscipline={setDiscipline}
                 />
             </div>
         </div>

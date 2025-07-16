@@ -3,27 +3,32 @@ import React from 'react';
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { SlidersHorizontal, Filter, RotateCcw, Search, ChevronDown } from "lucide-react";
-import type { FilterOptions } from '~/types/university';
+import type { DisciplineType, FilterOptions } from '~/types/university';
 import { isoEnCountryCodes, isoZhCountryCodes } from '~/lib/geo';
 import { useLocale, useTranslations } from 'next-intl';
 import { continentsTranslations } from '../FilterDialog';
+import { GetDisciplineSelectRender } from './DisciplineDialog';
 
 interface ControlsProps {
   onConfigureOpen: () => void;
   onFilterOpen: () => void;
+  onDisplineOpen: () => void;
   onReset: () => void;
   searchTerm: string;
   onSearchChange: (term: string) => void;
   filterOptions: FilterOptions;
+  discipline: DisciplineType;
 }
 
 export const Controls: React.FC<ControlsProps> = ({
   onConfigureOpen,
   onFilterOpen,
+  onDisplineOpen,
   onReset,
   searchTerm,
   onSearchChange,
   filterOptions,
+  discipline,
 }) => {
   const local = useLocale()
   const t = useTranslations('Controls');
@@ -36,6 +41,14 @@ export const Controls: React.FC<ControlsProps> = ({
     }
     return t('region-global');
   };
+  const getDisciplineComponent = () => {
+    if (discipline !== 'All') {
+      // return t('discipline') + `: ${discipline}`;
+      return <GetDisciplineSelectRender selectedDiscipline={discipline} />
+    }
+    return <div className='flex items-center gap-2'> <Filter className="h-4 w-4" /> {t('discipline-global')}</div>;
+  };
+
 
   return (
     <div className="flex flex-col sm:flex-row gap-4 mb-6 justify-between items-center">
@@ -55,6 +68,15 @@ export const Controls: React.FC<ControlsProps> = ({
         >
           <Filter className="h-4 w-4" />
           <span>{getFilterText()}</span>
+          <ChevronDown className="h-4 w-4 opacity-50" />
+        </Button>
+        <Button
+          onClick={onDisplineOpen}
+          variant="outline"
+          className="flex items-center gap-2"
+        >
+
+          {getDisciplineComponent()}
           <ChevronDown className="h-4 w-4 opacity-50" />
         </Button>
         <Button

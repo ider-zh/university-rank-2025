@@ -1,11 +1,7 @@
 
-import { useState, useMemo, useEffect, useTransition } from "react";
-import { mockUniversities } from "~/data/mockData";
+import { useState, useMemo, useEffect, useTransition, use } from "react";
 import type {
-  UniversityRankQueryInput,
-  UniversityRankQueryResult,
-  PaginatedResponse,
-  FilterOptions, WeightConfig
+  FilterOptions, WeightConfig, DisciplineType
 } from "~/types/university";
 
 // import { useLocation } from "../hooks/useLocation"
@@ -26,13 +22,16 @@ const itemsPerPage = 20;
 export const useUniversityRank = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+
   const [filterOptions, setFilterOptions] = useState<FilterOptions>({
     region: 'global',
     selectedCountries: [],
     selectedContinents: []
   });
   const [weightConfig, setWeightConfig] = useState<WeightConfig[]>(initialWeightConfig);
+
+
+  const [discipline, setDiscipline] = useState<DisciplineType>("All");
 
   // 使用 useMemo 可以避免在每次重新渲染时都进行不必要的计算
   const formattedWeights = useMemo(() => {
@@ -63,6 +62,7 @@ export const useUniversityRank = () => {
   }, [weightConfig]);
 
   const language = useLocale();
+
   const { data, isLoading } = api.university.getRankListV1.useQuery({
     page: currentPage,
     limit: 20,
@@ -72,6 +72,7 @@ export const useUniversityRank = () => {
     continents: filterOptions.selectedContinents,
     countries: filterOptions.selectedCountries,
     searchTerm,
+    discipline,
   });
 
   const currentUniversities = data?.list ?? [];
@@ -79,51 +80,15 @@ export const useUniversityRank = () => {
   const totalItems = data?.pagination?.totalItems ?? 0;
 
   useEffect(() => {
+    // 当 currentUniversities 变化时，打印当前的大学列表
+    setCurrentPage(1); // 重置到第一页
+  }, [discipline, filterOptions, searchTerm]);
+
+  useEffect(() => {
     console.log(currentUniversities)
   }, [searchTerm]);
 
 
-  // const filteredUniversities = useMemo(() => {
-  //   let filtered = [...mockUniversities];
-
-  //   if (debouncedSearchTerm) {
-  //     filtered = filtered.filter(uni =>
-  //       uni.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
-  //     );
-  //   }
-
-  //   if (filterOptions.region === 'regions' && filterOptions.selectedCountries.length > 0) {
-  //     filtered = filtered.filter(uni => filterOptions.selectedCountries.includes(uni.country));
-  //   } else if (filterOptions.region === 'continent' && filterOptions.selectedContinents.length > 0) {
-  //     filtered = filtered.filter(uni => filterOptions.selectedContinents.includes(uni.continent));
-  //   }
-
-  //   const totalWeight = weightConfig.filter(w => w.enabled).reduce((sum, w) => sum + w.weight, 0);
-
-  //   return filtered.map(uni => {
-  //     let weightedScore = 0;
-  //     weightConfig.forEach(config => {
-  //       if (config.enabled) {
-  //         const scoreField = parameterKeyMap[config.parameter];
-  //         const score = typeof uni[scoreField] === 'number' ? uni[scoreField] as number : 0;
-  //         weightedScore += (score * config.weight) / 100;
-  //       }
-  //     });
-
-  //     return {
-  //       ...uni,
-  //       overallScore: totalWeight > 0 ? (weightedScore / totalWeight) * 100 : 0
-  //     };
-  //   }).sort((a, b) => b.overallScore - a.overallScore);
-  // }, [filterOptions, weightConfig, debouncedSearchTerm]);
-
-  // useEffect(() => {
-  //   setIsLoading(true);
-  //   const timer = setTimeout(() => {
-  //     setIsLoading(false);
-  //   }, 500);
-  //   return () => clearTimeout(timer);
-  // }, [filteredUniversities]);
 
   const startIndex = (currentPage - 1) * itemsPerPage;
 
@@ -136,6 +101,7 @@ export const useUniversityRank = () => {
     setWeightConfig(initialWeightConfig);
     setCurrentPage(1);
     setSearchTerm("");
+    setDiscipline("All");
   };
 
   const goToPage = (page: number) => {
@@ -156,9 +122,11 @@ export const useUniversityRank = () => {
     startIndex,
     setSearchTerm,
     setFilterOptions,
+    setDiscipline,
     setWeightConfig,
     handleReset,
     goToPage,
     filterOptions,
+    discipline,
   };
 };
