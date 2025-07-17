@@ -31,8 +31,8 @@ const UniversityDetails = () => {
     // console.log("id", params.id);
 
     const searchParams = useSearchParams();
-    const rank = Number(searchParams.get('rank') || 99);
     const { data: university, isLoading } = useUniversityDetail(params.id as string, language);
+    const rank = Number(university?.globalRank || searchParams.get('rank') || 99);
     if (isLoading) {
         return <UniversityDetailsSkeleton />;
     }

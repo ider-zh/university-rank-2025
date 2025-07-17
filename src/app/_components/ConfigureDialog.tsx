@@ -17,7 +17,7 @@ import { useTranslations } from "next-intl";
 const parameterIcons: { [key: string]: React.ElementType } = {
   "Reputation": Award,
   "Academic Performance": GraduationCap,
-  "Endowment": Landmark,
+  "Funding": Landmark,
   "Faculty": Users,
   "Alumni": UsersRound,
 };

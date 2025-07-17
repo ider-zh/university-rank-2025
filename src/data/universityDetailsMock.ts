@@ -15,7 +15,7 @@ export const universityDetailsMock: UniversityDetails = {
     { key: "Type", value: "Private land-grant research university" },
     { key: "Established", value: "1861" },
     { key: "Accreditation", value: "New England Commission of Higher Education" },
-    { key: "Endowment", value: "$27.4 billion (2021)" },
+    { key: "Funding", value: "$27.4 billion (2021)" },
     { key: "President", value: "L. Rafael Reif" },
     { key: "Provost", value: "Cynthia Barnhart" },
     { key: "Academic staff", value: "approx. 1,074" },

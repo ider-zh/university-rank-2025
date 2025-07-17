@@ -5,18 +5,28 @@ import type {
 /**
  * 定义了原始指标的结构，嵌套在 'weight' 属性中。
  */
+// export interface RawMetrics {
+//     shengyu: number;
+//     shengyuByStudent: number;
+//     xueshu: number;
+//     xueshuByStudent: number;
+//     endowment: number;
+//     endowmentByStudent: number;
+//     teacher: number;
+//     teacherByStudent: number;
+//     xyyxl: number;
+//     xyByStudent: number;
+// }
+
 export interface RawMetrics {
-    shengyu: number;
-    shengyuByStudent: number;
-    xueshu: number;
-    xueshuByStudent: number;
-    endowment: number;
-    endowmentByStudent: number;
-    teacher: number;
-    teacherByStudent: number;
-    xyyxl: number;
-    xyByStudent: number;
+    // final_score: number;
+    alumni_score: number;
+    faculty_score: number;
+    funding_score: number;
+    academic_score: number;
+    reputation_score: number;
 }
+
 
 /**
  * 描述输入的实体对象结构。
@@ -37,7 +47,7 @@ export type InputEntity = {
 export interface CategoryWeights {
     reputation: number;
     academic: number;
-    endowment: number;
+    funding: number;
     faculty: number;
     alumni: number;
 }
@@ -55,17 +65,24 @@ type MetricConfig = {
  * 核心指标处理配置 (Master Configuration)
  * 审查权重和计分逻辑的核心。
  */
+// const METRIC_CONFIG: readonly MetricConfig[] = [
+//     { key: 'shengyu', scoreType: 0, category: 'reputation', subWeight: 0.8 },
+//     { key: 'shengyuByStudent', scoreType: 0, category: 'reputation', subWeight: 0.2 },
+//     { key: 'xueshu', scoreType: 3, category: 'academic', subWeight: 0.8 },
+//     { key: 'xueshuByStudent', scoreType: 1, category: 'academic', subWeight: 0.2 },
+//     { key: 'endowment', scoreType: 0, category: 'endowment', subWeight: 0.2 },
+//     { key: 'endowmentByStudent', scoreType: 0, category: 'endowment', subWeight: 0.8 },
+//     { key: 'teacher', scoreType: 0, category: 'faculty', subWeight: 0.2 },
+//     { key: 'teacherByStudent', scoreType: 2, category: 'faculty', subWeight: 0.8 },
+//     { key: 'xyyxl', scoreType: 3, category: 'alumni', subWeight: 0.8 },
+//     { key: 'xyByStudent', scoreType: 1, category: 'alumni', subWeight: 0.2 },
+// ];
 const METRIC_CONFIG: readonly MetricConfig[] = [
-    { key: 'shengyu', scoreType: 0, category: 'reputation', subWeight: 0.8 },
-    { key: 'shengyuByStudent', scoreType: 0, category: 'reputation', subWeight: 0.2 },
-    { key: 'xueshu', scoreType: 3, category: 'academic', subWeight: 0.8 },
-    { key: 'xueshuByStudent', scoreType: 1, category: 'academic', subWeight: 0.2 },
-    { key: 'endowment', scoreType: 0, category: 'endowment', subWeight: 0.2 },
-    { key: 'endowmentByStudent', scoreType: 0, category: 'endowment', subWeight: 0.8 },
-    { key: 'teacher', scoreType: 0, category: 'faculty', subWeight: 0.2 },
-    { key: 'teacherByStudent', scoreType: 2, category: 'faculty', subWeight: 0.8 },
-    { key: 'xyyxl', scoreType: 3, category: 'alumni', subWeight: 0.8 },
-    { key: 'xyByStudent', scoreType: 1, category: 'alumni', subWeight: 0.2 },
+    { key: 'reputation_score', scoreType: 3, category: 'reputation', subWeight: 1 },
+    { key: 'alumni_score', scoreType: 3, category: 'alumni', subWeight: 1 },
+    { key: 'faculty_score', scoreType: 3, category: 'faculty', subWeight: 1 },
+    { key: 'funding_score', scoreType: 3, category: 'funding', subWeight: 1 },
+    { key: 'academic_score', scoreType: 3, category: 'academic', subWeight: 1 },
 ];
 
 
@@ -101,6 +118,7 @@ export function calculateRanking(
         }
     }
 
+    // console.log(config)
     // --- 步骤 2: 计算每个实体的原始加权总分 ---
     let maxScore = 0;
     entities.forEach(entity => {
@@ -113,13 +131,14 @@ export function calculateRanking(
             totalScore += normalizedScore * finalWeight;
         }
         // 直接在原对象上添加 score 属性，此时为原始总分
-        entity.score = totalScore;
+        entity.score = totalScore * 100;
 
         // 实时追踪最高分
-        if (totalScore > maxScore) {
-            maxScore = totalScore;
+        if (entity.score > maxScore) {
+            maxScore = entity.score;
         }
     });
+    console.log(entities)
 
     // --- 步骤 3: 正则化分数，将最高分映射到 100 ---
     // 如果最高分为 0 (例如所有输入都为0)，则所有分数都为0，避免除以0的错误。

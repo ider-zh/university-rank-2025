@@ -4,11 +4,16 @@ export const UniversityRankQueryInput = z.object({
   page: z.number().min(1).default(1), // 页码，默认为 1
   limit: z.number().min(10).max(20).default(10), // 每页数量，默认为 10，最大 100
   weight: z.object({
-    reputation: z.number().default(0.15),
-    academic: z.number().default(0.7),
-    endowment: z.number().default(0.05),
-    faculty: z.number().default(0.05),
-    alumni: z.number().default(0.05),
+    // reputation: z.number().default(0.15),
+    // academic: z.number().default(0.7),
+    // funding: z.number().default(0.05),
+    // faculty: z.number().default(0.05),
+    // alumni: z.number().default(0.05),
+    reputation: z.number().default(0),
+    academic: z.number().default(0),
+    funding: z.number().default(0),
+    faculty: z.number().default(0),
+    alumni: z.number().default(0),
   }),
   language: z.string().default("en"),
   region: z.string().nullable(),

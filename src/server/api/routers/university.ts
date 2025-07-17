@@ -173,19 +173,73 @@ export const universityRouter = createTRPCRouter({
             console.log("language", language)
 
             /** 1️⃣ 获取所有大学用于评分（不加筛选） **/
+            //             const base_sql = sql`
+            //     SELECT 
+            //       y.title_en_wikipedia as name, 
+            //       y.title_zh_wikipedia as name_zh, 
+            //       x.qid, 
+            //       x.stats, 
+            //       z.country_official_name_en as country, 
+            //       z.country_code_alpha_2 as alpha2, 
+            //       z.region_name as continent, 
+            //       i.resources as images,
+            //       j.title_zh_baidu,
+            //       k.resources -> 'webp_resize_v1' ->> 'path' as baidu_logo
+            //     FROM public.v20250601_university_stats_2020 x 
+            //     INNER JOIN dev.university_directory y ON x.qid = y.qid
+            //     LEFT JOIN dev.university_location z ON x.qid = z.qid
+            //     LEFT JOIN dev.university_baidu_baike_information j ON x.qid = j.qid
+            //     LEFT JOIN dev.baidu_baike_images k ON j.baidu_id = k.baidu_id
+            //     LEFT JOIN (
+            //       SELECT DISTINCT ON (qid) qid, resources 
+            //       FROM dev.entity_images
+            //       ORDER BY qid,
+            //         CASE source_flag
+            //           WHEN 'wikipedia' THEN 1
+            //           WHEN 'wikidata-logo' THEN 2
+            //           ELSE 3
+            //         END ASC,
+            //         CASE image_format
+            //             WHEN 'svg' THEN 1      -- 中等优先级
+            //             WHEN 'png'           THEN 2 -- PNG 和 JPG/JPEG 中等优先级
+            //             WHEN 'jpg'           THEN 2
+            //             WHEN 'jpeg'          THEN 2
+            //             WHEN 'gif'          THEN 2
+            //             ELSE 5                     -- 其他格式最低优先级
+            //         END ASC,
+            //          -- 第三优先级：根据格式应用不同的排序规则
+            //         CASE
+            //             -- 规则1: 对于SVG，只关心宽高比是否接近1
+            //             WHEN image_format = 'svg' THEN
+            //                 ABS(aspect_ratio - 1)
+
+            //             -- 规则2: 对于PNG/JPG，使用加权综合分数
+            //             WHEN image_format IN ('png', 'jpg', 'jpeg', 'gif') THEN
+            //                 -- 宽高比惩罚 (乘以权重) + 宽度惩罚
+            //                 (ABS(aspect_ratio - 1) * 300) + ABS(width - 300)
+
+            //             -- 其他格式不参与此精细排序
+            //             ELSE 9999
+            //         END ASC,
+            //         -- 第四优先级（最终的决胜局）：按创建时间降序
+            //         created_at DESC
+            //     ) i ON x.qid = i.qid
+            //      WHERE y.is_excluded = False
+            //   `;
             const base_sql = sql`
     SELECT 
       y.title_en_wikipedia as name, 
       y.title_zh_wikipedia as name_zh, 
       x.qid, 
-      x.stats, 
+      x.scores, 
+      x.ranks, 
       z.country_official_name_en as country, 
       z.country_code_alpha_2 as alpha2, 
       z.region_name as continent, 
       i.resources as images,
       j.title_zh_baidu,
       k.resources -> 'webp_resize_v1' ->> 'path' as baidu_logo
-    FROM public.v20250601_university_stats_2020 x 
+    FROM dev.university_statistics_and_scores x 
     INNER JOIN dev.university_directory y ON x.qid = y.qid
     LEFT JOIN dev.university_location z ON x.qid = z.qid
     LEFT JOIN dev.university_baidu_baike_information j ON x.qid = j.qid
@@ -224,7 +278,7 @@ export const universityRouter = createTRPCRouter({
         -- 第四优先级（最终的决胜局）：按创建时间降序
         created_at DESC
     ) i ON x.qid = i.qid
-     WHERE y.is_excluded = False
+     WHERE y.is_excluded = False AND (x.ranks -> 'global_rank')::numeric <=2000
   `;
             const allUniversities = await ctx.db.execute(base_sql);
 
@@ -244,13 +298,14 @@ export const universityRouter = createTRPCRouter({
                 return {
                     id: simpleCipher.encrypt(item.qid as string),
                     name,
-                    weight: item.stats as Partial<RawMetrics>,
+                    weight: (item.scores as any).global_score as Partial<RawMetrics>,
                     countryAlpha2: item.alpha2 as string,
                     continent: item.continent as string,
                     logo,
                 }
             });
 
+            console.log(weight)
             const scoredEntities = calculateRanking(allEntities, weight as CategoryWeights); // 打分 + 排名（完整集合）
 
             /** 3️⃣ 根据筛选条件过滤评分后的列表 **/
@@ -268,7 +323,6 @@ export const universityRouter = createTRPCRouter({
 
                 return true;
             });
-
             /** 4️⃣ 分页 **/
             const currentList = filteredEntities.slice(offset, offset + limit);
             // console.log(currentList)
@@ -322,7 +376,8 @@ export const universityRouter = createTRPCRouter({
                     zhg.parsed_data -> 'province_score' as zh_province_score,
                     usul.parsed_data -> 'nces' as nces,
                     usul.parsed_data -> 'security' as security,
-                    bbi.resources -> 'webp_resize_v1' ->> 'path' as baidu_logo
+                    bbi.resources -> 'webp_resize_v1' ->> 'path' as baidu_logo,
+                    uss.ranks -> 'global_rank' as global_rank
             FROM dev.university_directory x 
             LEFT JOIN dev.university_information y ON x.qid = y.qid
             LEFT JOIN dev.university_location z ON x.qid = z.qid
@@ -334,6 +389,7 @@ export const universityRouter = createTRPCRouter({
             LEFT JOIN dev.university_gaokao_cn_school_link zhg ON x.qid = zhg.qid
             LEFT JOIN dev.university_unitid_data_link usul ON x.qid = usul.qid
             LEFT JOIN dev.baidu_baike_images bbi ON j.baidu_id = bbi.baidu_id
+            LEFT JOIN dev.university_statistics_and_scores uss ON x.qid = uss.qid
             LEFT JOIN (
                 SELECT DISTINCT ON (qid) qid, resources FROM main.entity_images
                     ORDER BY qid,
@@ -369,6 +425,8 @@ export const universityRouter = createTRPCRouter({
                 created_at DESC
             ) i ON  x.qid = i.qid
             WHERE x.qid = ${qid};`)
+
+            const globalRank = university_record[0]?.global_rank as number
 
             // 过滤和 替换 infobox key, 这里也许需要很多的代码
             // const infoBox: { key: string; value: string }[] = []
@@ -684,7 +742,7 @@ limit 20;
                 name: univName,
                 inception: university_record[0]?.inception as number,
                 logo,
-                globalRank: 1,
+                globalRank,
                 location: {
                     lat: university_record[0]?.lat as number,
                     lon: university_record[0]?.lon as number,

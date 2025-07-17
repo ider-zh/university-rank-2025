@@ -12,7 +12,7 @@ import { api } from "~/trpc/react";
 const initialWeightConfig: WeightConfig[] = [
   { parameter: "Reputation", value: 40, weight: 40, enabled: true, key: "reputation" },
   { parameter: "Academic Performance", value: 10, weight: 10, enabled: true, key: "academic" },
-  { parameter: "Endowment", value: 20, weight: 20, enabled: true, key: "endowment" },
+  { parameter: "Funding", value: 20, weight: 20, enabled: true, key: "funding" },
   { parameter: "Faculty", value: 20, weight: 20, enabled: true, key: "faculty" },
   { parameter: "Alumni", value: 10, weight: 10, enabled: true, key: "alumni" }
 ];
