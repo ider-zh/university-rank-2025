@@ -2,8 +2,15 @@
 
 import * as React from "react";
 import { useLocale, useTranslations } from 'next-intl';
-import { Languages } from "lucide-react"; // 重新引入图标
+import { Languages, } from "lucide-react"; // 重新引入图标
 import { AnimatePresence, motion } from "framer-motion";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "~/components/ui/select"
 
 import { locales, type Locale } from "~/i18n/config";
 import { Button } from "~/components/ui/button";
@@ -15,7 +22,7 @@ export function LocaleSwitcher() {
   const t = useTranslations('LocaleSwitcher');
   const pathname = usePathname();
   const params = useParams();
-  const searchParams = useSearchParams();
+
   const router = useRouter();
 
 
@@ -38,37 +45,25 @@ export function LocaleSwitcher() {
         { locale: nextLocale }
       );
     })
-  }
-  return (
-    <Button
-      variant="outline"
-      // 调整尺寸以容纳图标和文字
-      size="default"
-      className="bg-primary text-primary-foreground sticky top-0 z-50 border-0 overflow-hidden px-3"
-      onClick={handleToggle}
-      disabled={isPending}
-      aria-label={t('toggle')}
-    >
-      <div className="flex items-center gap-2">
-        {/* 1. 保留语言图标作为功能的视觉锚点 */}
-        <Languages className="h-5 w-5" />
 
-        {/* 2. 使用动画切换语言文本 */}
-        <div className="relative h-5 w-12 flex items-center justify-center">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span
-              key={locale}
-              initial={{ y: -15, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 15, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="absolute font-semibold text-sm"
-            >
-              {t(locale.toLowerCase())}
-            </motion.span>
-          </AnimatePresence>
-        </div>
-      </div>
-    </Button>
+  }
+  const onSelectChange = (nextLocale: string) => {
+    startTransition(() => {
+      // 导航到相同的路径，但使用新的 locale
+      // next-intl 会处理 URL 的更新和 Cookie 的设置
+      router.replace(pathname, { locale: nextLocale });
+    });
+  };
+  return (
+
+    <Select defaultValue={locale} onValueChange={onSelectChange}>
+      <SelectTrigger size="default" className="border-none bg-transparent w-10 hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50">
+        <Languages className="h-6 w-6 mx-auto transition-colors hover:text-primary-foreground ease-in-out" />
+      </SelectTrigger>
+      <SelectContent className="rounded-md">
+        <SelectItem value="en">English</SelectItem>
+        <SelectItem value="zh">中文</SelectItem>
+      </SelectContent>
+    </Select >
   );
 }

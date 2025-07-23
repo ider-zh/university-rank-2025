@@ -25,7 +25,7 @@ const Header = () => {
           <span className="text-xl font-bold">{t('site_title')}</span>
         </Link>
 
-        <nav>
+        <nav className='flex gap-4'>
           <LocaleSwitcher />
           <Button
             variant="ghost"
