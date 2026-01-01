@@ -41,11 +41,11 @@ const StatItem: React.FC<StatItemProps> = ({ icon: Icon, label, value, unit, too
 );
 
 // --- Visual Components ---
-const Gauge = ({ value, label, color = 'indigo' }) => {
+const Gauge = ({ value, label, color = 'indigo' }: { value: number; label: string; color?: string }) => {
     const r = 38;
     const circ = 2 * Math.PI * r;
     const strokePct = ((100 - value) * circ) / 100;
-    const colorClasses = { indigo: 'text-indigo-500', green: 'text-green-500', sky: 'text-sky-500' };
+    const colorClasses: Record<string, string> = { indigo: 'text-indigo-500', green: 'text-green-500', sky: 'text-sky-500' };
     return (
         <div className="flex flex-col items-center justify-center text-center">
             <div className="relative w-24 h-24">
@@ -61,15 +61,15 @@ const Gauge = ({ value, label, color = 'indigo' }) => {
         </div>
     );
 };
-const ScoreRangeBar = ({ label, icon: Icon, range, max, color = 'green' }) => {
+const ScoreRangeBar = ({ label, icon: Icon, range, max, color = 'green' }: { label: string; icon: React.ElementType; range: [number, number]; max: number; color?: string }) => {
     const t = useTranslations("us_nces_pannal");
     const from = range[0]; const to = range[1]; const fromPct = (from / max) * 100; const widthPct = ((to - from) / max) * 100;
-    const colorClasses = { green: 'bg-green-500', blue: 'bg-blue-500', purple: 'bg-purple-500', red: 'bg-red-500' };
+    const colorClasses: Record<string, string> = { green: 'bg-green-500', blue: 'bg-blue-500', purple: 'bg-purple-500', red: 'bg-red-500' };
     return (<div className="my-3"><div className="flex justify-between items-center mb-1"><div className="flex items-center text-sm text-gray-600 dark:text-gray-400"><Icon className="w-4 h-4 mr-2" /><span>{label}</span></div><span className="text-sm font-semibold text-gray-800 dark:text-gray-200">{`${from}-${to}`}</span></div><div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5"><div className={`h-2.5 rounded-full ${colorClasses[color]}`} style={{ marginLeft: `${fromPct}%`, width: `${widthPct}%` }}></div></div></div>);
 };
 
 // --- Chart Components ---
-const MajorsPieChart = ({ data }) => {
+const MajorsPieChart = ({ data }: { data: Array<{ name: string; value: number }> }) => {
 
     const t = useTranslations("us_nces_pannal");
     const COLORS = [
@@ -106,21 +106,21 @@ const MajorsPieChart = ({ data }) => {
     </ResponsiveContainer>);
 };
 
-const renderLegend = (props) => {
+const renderLegend = (props: any) => {
     const { payload } = props;
     return (
         <div className='align-right flex flex-col'>
             {
                 payload
                     .reverse()
-                    .sort((a, b) => {
+                    .sort((a: any, b: any) => {
                         // If a.value is "Other", put it last
                         if (a.value === "Other") return 1;
                         if (b.value === "Other") return -1;
                         // Otherwise, sort by value descending
                         return b.payload.value - a.payload.value;
                     })
-                    .map((entry, index) => (
+                    .map((entry: any, index: number) => (
                         <span key={`item-${index}`}>
                             <div style={{ display: 'inline-block', width: '12px', height: '12px', backgroundColor: entry.color }}></div>
                             {entry.value}
@@ -131,11 +131,11 @@ const renderLegend = (props) => {
     );
 }
 
-const RaceRadarChart = ({ data }) => {
+const RaceRadarChart = ({ data }: { data: Array<{ name: string; value: number }> }) => {
     const t = useTranslations("us_nces_pannal");
     const fullMark = data?.length > 0 ? Math.ceil(Math.max(...data.map(d => d.value)) / 10) * 10 : 0;
-    const translatedData = data.map(race => ({ ...race, name: t(`races.${race.name}`) }));
-    return (<ResponsiveContainer width="100%" height={250}><RadarChart cx="50%" cy="50%" outerRadius="80%" data={translatedData}><PolarGrid stroke="#e5e7eb" /><PolarAngleAxis dataKey="name" tick={{ fill: '#6b7280', dark: { fill: '#9ca3af' }, fontSize: 12 }} /><PolarRadiusAxis angle={30} domain={[0, fullMark]} tick={{ fill: '#9ca3af', dark: { fill: '#6b7280' }, fontSize: 10 }} /><Radar name="分布" dataKey="value" stroke="#8884d8" fill="rgba(139, 92, 246, 0.4)" fillOpacity={0.8} /><RechartsTooltip content={({ active, payload }) => { if (active && payload?.length) { const { name, value } = payload[0].payload; return (<div className="bg-white/80 dark:bg-black/80 backdrop-blur-sm p-2 border border-gray-300 dark:border-gray-700 rounded-lg shadow-lg"><p className="text-sm font-bold text-gray-800 dark:text-gray-100">{`${name}: ${value.toFixed(2)}%`}</p></div>); } return null; }} /></RadarChart></ResponsiveContainer>);
+    const translatedData = data.map(race => ({ ...race, subject: race.name, name: t(`races.${race.name}`) }));
+    return (<ResponsiveContainer width="100%" height={250}><RadarChart cx="50%" cy="50%" outerRadius="80%" data={translatedData}><PolarGrid stroke="#e5e7eb" /><PolarAngleAxis dataKey="name" tick={{ fill: '#6b7280', fontSize: 12 }} /><PolarRadiusAxis angle={30} domain={[0, fullMark]} tick={{ fill: '#9ca3af', fontSize: 10 }} /><Radar name="分布" dataKey="value" stroke="#8884d8" fill="rgba(139, 92, 246, 0.4)" fillOpacity={0.8} /><RechartsTooltip content={({ active, payload }) => { if (active && payload?.length) { const { name, value } = payload[0].payload; return (<div className="bg-white/80 dark:bg-black/80 backdrop-blur-sm p-2 border border-gray-300 dark:border-gray-700 rounded-lg shadow-lg"><p className="text-sm font-bold text-gray-800 dark:text-gray-100">{`${name}: ${value.toFixed(2)}%`}</p></div>); } return null; }} /></RadarChart></ResponsiveContainer>);
 };
 
 // --- Main Component ---
@@ -143,9 +143,9 @@ function UniversityDashboard({ data: initialData }: { data: UsNcesUniversityData
     const t = useTranslations("us_nces_pannal");
     const data = initialData || {};
 
-    const cardVariants = { hidden: { opacity: 0, y: 20 }, visible: (i) => ({ opacity: 1, y: 0, transition: { delay: i * 0.08, duration: 0.5, ease: "easeOut" } }) };
-    const formatCurrency = (value) => (value != null) ? `$${new Intl.NumberFormat('en-US').format(value)}` : 'N/A';
-    const formatPercent = (value) => (value != null) ? `${value.toFixed(2)}%` : 'N/A';
+    const cardVariants = { hidden: { opacity: 0, y: 20 }, visible: (i: number) => ({ opacity: 1, y: 0, transition: { delay: i * 0.08, duration: 0.5, ease: "easeOut" as const } }) };
+    const formatCurrency = (value: number | null) => (value != null) ? `$${new Intl.NumberFormat('en-US').format(value)}` : 'N/A';
+    const formatPercent = (value: number | null) => (value != null) ? `${value.toFixed(2)}%` : 'N/A';
 
     const earningsGrowth = (data.outcomes?.earnings?.median_10yr != null && data.outcomes?.earnings?.median_6yr != null)
         ? ((data.outcomes.earnings.median_10yr - data.outcomes.earnings.median_6yr) / data.outcomes.earnings.median_6yr) * 100
@@ -291,7 +291,7 @@ function UniversityDashboard({ data: initialData }: { data: UsNcesUniversityData
                         <CardTitle>{t('majorsTitle',)}</CardTitle>
                         <HelpCard file="popular-majors-help.md" className="mt-0 pt-0 ml-2" />
                     </CardHeader>
-                    <CardContent><MajorsPieChart data={data.majors} /></CardContent>
+                    <CardContent>{data.majors && <MajorsPieChart data={data.majors} />}</CardContent>
                 </Card>}
 
                 {data.campus_safety && showCampusSafety &&

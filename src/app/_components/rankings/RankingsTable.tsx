@@ -10,6 +10,12 @@ import { isoEnCountryCodes, isoZhCountryCodes } from '~/lib/geo';
 
 import { useLocale, useTranslations } from 'next-intl';
 import * as OpenCC from 'opencc-js';
+import { Button } from '~/components/ui/button';
+
+import { cn } from '~/lib/utils';
+import { CheckCircle, PlusCircle } from 'lucide-react';
+import { useCompare } from '~/app/context/CompareContext';
+import { UniversityComparisonBar } from './Compare';
 
 const converter = OpenCC.Converter({ from: 'hk', to: 'cn' });
 const getRankDecoration = (rank: number) => {
@@ -47,6 +53,7 @@ export const RankingsTable: React.FC<RankingsTableProps> = ({
 }) => {
   const language = useLocale()
   const t = useTranslations("RankingTable");
+  const { selectedUniversities, toggleUniversity } = useCompare();
   return (
     <div className="bg-card rounded-lg shadow-md overflow-hidden mb-6">
       <Table>
@@ -56,6 +63,7 @@ export const RankingsTable: React.FC<RankingsTableProps> = ({
             <TableHead>{t('university')}</TableHead>
             <TableHead>{t('region')}</TableHead>
             <TableHead className="text-right">{t('overall-score')}</TableHead>
+            <TableHead className="w-10 text-right"></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -82,13 +90,20 @@ export const RankingsTable: React.FC<RankingsTableProps> = ({
                 <TableCell className="text-right">
                   <Skeleton className="h-8 w-20 ml-auto rounded-md" />
                 </TableCell>
+                <TableCell className="text-right">
+                  <Skeleton className="h-4 w-20 ml-auto rounded-md" />
+                </TableCell>
               </TableRow>
             ))
             : universities.length > 0 ? (
               universities.map((university, index) => {
                 const rank = university.rank;
+
+                const isSelected = selectedUniversities.some(u => u.id === university.id);
+                const isSelectionDisabled = !isSelected && selectedUniversities.length >= 4;
                 return (
-                  <TableRow key={university.id} className="transition-colors hover:bg-muted/50">
+                  <TableRow key={university.id} className="transition-colors hover:bg-muted/50 group">
+
                     <TableCell>
                       <div className="flex items-center justify-center">
                         {getRankDecoration(rank)}
@@ -97,7 +112,7 @@ export const RankingsTable: React.FC<RankingsTableProps> = ({
                     <TableCell>
                       <div className="flex items-center gap-4 ">
                         <Avatar className="w-10 h-10 rounded-sm ">
-                          <AvatarImage src={"https://seahz.iwuzhen.top:10444/buckets/univ-rank" + university.logo + "?width=62"} alt={university.name} className="bg-transparent" />
+                          <AvatarImage src={"https://seahz.knogen.com:10444/buckets/univ-rank" + university.logo + "?width=62"} alt={university.name} className="bg-transparent" />
                           <AvatarFallback>
                             {university.name.charAt(0)}
                           </AvatarFallback>
@@ -108,55 +123,6 @@ export const RankingsTable: React.FC<RankingsTableProps> = ({
                               {converter(university.name)}
                             </Link>
                           </HoverCardTrigger>
-                          {/* <HoverCardContent className="w-80" side="top" align="start">
-                            <div className="flex items-start gap-4">
-                              <Avatar>
-                                <AvatarFallback>{university.name.charAt(0)}</AvatarFallback>
-                              </Avatar>
-                              <div>
-                                <h4 className="text-sm font-bold">{university.name}</h4>
-                                <p className="text-xs text-muted-foreground">{university.country}</p>
-                              </div>
-                            </div>
-                            <div className="my-3 h-px bg-border" />
-                            <div className="space-y-2">
-                              <div className="flex items-center justify-between text-sm">
-                                <div className="flex items-center gap-2 text-muted-foreground">
-                                  <Star className="w-4 h-4 text-amber-500" />
-                                  <span>Academic Reputation</span>
-                                </div>
-                                <span className="font-semibold">{university.academicreputation.toFixed(1)}</span>
-                              </div>
-                              <div className="flex items-center justify-between text-sm">
-                                <div className="flex items-center gap-2 text-muted-foreground">
-                                  <Briefcase className="w-4 h-4 text-sky-500" />
-                                  <span>Employer Reputation</span>
-                                </div>
-                                <span className="font-semibold">{university.employerreputation.toFixed(1)}</span>
-                              </div>
-                              <div className="flex items-center justify-between text-sm">
-                                <div className="flex items-center gap-2 text-muted-foreground">
-                                  <Users className="w-4 h-4 text-violet-500" />
-                                  <span>Faculty/Student Ratio</span>
-                                </div>
-                                <span className="font-semibold">{university.facultystudentratio.toFixed(1)}</span>
-                              </div>
-                              <div className="flex items-center justify-between text-sm">
-                                <div className="flex items-center gap-2 text-muted-foreground">
-                                  <Quote className="w-4 h-4 text-green-500" />
-                                  <span>Citations per Faculty</span>
-                                </div>
-                                <span className="font-semibold">{university.citationsperfaculty.toFixed(1)}</span>
-                              </div>
-                              <div className="flex items-center justify-between text-sm">
-                                <div className="flex items-center gap-2 text-muted-foreground">
-                                  <Globe className="w-4 h-4 text-rose-500" />
-                                  <span>Int'l Faculty Ratio</span>
-                                </div>
-                                <span className="font-semibold">{university.internationalfacultyratio.toFixed(1)}</span>
-                              </div>
-                            </div>
-                          </HoverCardContent> */}
                         </HoverCard>
                       </div>
                     </TableCell>
@@ -173,6 +139,30 @@ export const RankingsTable: React.FC<RankingsTableProps> = ({
                         {university.score?.toFixed(1) || '--'}
                       </div>
                     </TableCell>
+                    <TableCell className="text-left">
+                      <Button
+                        variant={isSelected ? "secondary" : "outline"}
+                        size="sm"
+                        onClick={() => toggleUniversity(university)}
+                        disabled={isSelectionDisabled}
+                        className={cn(
+                          "opacity-0 group-hover:opacity-100 transition-opacity duration-300",
+                          isSelected && "opacity-100"
+                        )}
+                      >
+                        {isSelected ? (
+                          <>
+                            <CheckCircle className="mr-2 h-4 w-4" />
+                            已添加
+                          </>
+                        ) : (
+                          <>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            去对比
+                          </>
+                        )}
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 );
               })
@@ -186,6 +176,7 @@ export const RankingsTable: React.FC<RankingsTableProps> = ({
           }
         </TableBody>
       </Table>
+      <UniversityComparisonBar />
     </div>
   );
 };

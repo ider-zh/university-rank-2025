@@ -19,6 +19,7 @@ export const regionCountries = [
   "CA",// "Canada",
   "AU",// "Australia",
   "GR",// "Germany",
+  "DE",// ""
   "FR",// "France",
   "NL",// "Netherlands",
   "CH",// "Switzerland"

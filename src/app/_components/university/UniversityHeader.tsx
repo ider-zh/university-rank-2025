@@ -19,7 +19,7 @@ const UniversityHeader: React.FC<Props> = ({ logo, name, rank, links, establishe
     <div className="flex flex-col sm:flex-row items-center justify-between gap-6 bg-card p-4 rounded-lg shadow-md">
       <div className="flex items-center gap-6">
         <Avatar className="w-16 h-16 border-1 border-primary">
-          <AvatarImage src={"https://seahz.iwuzhen.top:10444/buckets/univ-rank" + logo} alt={name} />
+          <AvatarImage src={"https://seahz.knogen.com:10444/buckets/univ-rank" + logo} alt={name} />
           <AvatarFallback>{name.charAt(0)}</AvatarFallback>
         </Avatar>
         <div className="text-center sm:text-left">

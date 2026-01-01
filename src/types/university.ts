@@ -180,6 +180,33 @@ export interface WeightConfig {
   enabled: boolean;
 }
 
+export type UniversityCompare = {
+  id: string;
+  logo: string;
+  title: string;
+  founded: number;
+  country: string;
+  reputation: number;
+  academic: number;
+  funding: number;
+  faculty: number;
+  alumni: number;
+};
+
+export type CompareUniversityEntity = {
+  id: string
+  final_score?: number;
+  alumni_score?: number;
+  faculty_score?: number;
+  funding_score?: number;
+  academic_score?: number;
+  reputation_score?: number;
+  score?: number;
+  rank?: number;
+  inception?: number;
+} & Partial<UniversityRankQueryResult>
+
+
 
 // 学科类型字面量联合
 export type DisciplineType =

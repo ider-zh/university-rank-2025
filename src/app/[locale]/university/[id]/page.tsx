@@ -42,6 +42,7 @@ const UniversityDetails = () => {
     // For now, we'll use the mock data regardless of the id.
     // In a real app, you'd fetch data based on the id.
     // const university = universityDetailsMock;
+    
     const establishedYear = university.inception;
 
     const hasNews = university.news && university.news.length > 0;

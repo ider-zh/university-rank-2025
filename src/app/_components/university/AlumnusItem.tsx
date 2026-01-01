@@ -40,7 +40,7 @@ const AlumnusItem: React.FC<Props> = ({ person }) => {
         <Tooltip >
           <TooltipTrigger >
             <Avatar className="w-[120px] h-[150px] mb-2 rounded-md">
-              <AvatarImage src={"https://seahz.iwuzhen.top:10444/buckets/univ-rank" + person.avatar} className="object-cover aspect-auto" alt={person.alt} />
+              <AvatarImage src={"https://seahz.knogen.com:10444/buckets/univ-rank" + person.avatar} className="object-cover aspect-auto" alt={person.alt} />
               <AvatarFallback className="rounded-md">{person.name.charAt(0)}</AvatarFallback>
             </Avatar>
 

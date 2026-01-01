@@ -19,10 +19,10 @@ export type SafetyDataItem = {
 import {
     FlameIcon, ShieldMinusIcon, HouseIcon, TriangleAlertIcon, BanIcon, ScaleIcon
 } from 'lucide-react';
+import type { LucideProps } from 'lucide-react';
 import { useTranslations } from "next-intl";
-import { T } from "vitest/dist/chunks/reporters.d.DL9pg5DB.js";
 // 使用 Lucide-React 图标的 SVG 路径更新
-const ICONS: Record<string, React.FC> = {
+const ICONS: Record<string, React.ComponentType<LucideProps>> = {
     'Violent Crimes': ShieldMinusIcon,
     'Property Crimes': HouseIcon,
     'VAWA Offenses': TriangleAlertIcon,
@@ -68,7 +68,7 @@ const SafetyMetricCard = ({ title, value }: { title: string, value: number }) =>
             <div className="flex items-center justify-between mb-1">
                 <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">{t(title)}</p>
                 <div className="w-8 h-8 flex items-center justify-center bg-gray-200/50 dark:bg-gray-700/50 rounded-lg">
-                    <IconComponent className="w-4 h-4" />
+                    <IconComponent size={16} />
                 </div>
             </div>
             <div className="flex-grow flex items-center justify-center">
@@ -88,22 +88,26 @@ const CampusSafetyDashboard = ({ data, className = '' }: { data: SafetyDataItem[
     const t = useTranslations('us_ed_campussafety');
     const { processedData, availableYears } = React.useMemo(() => {
 
-        const yearSet = new Set();
-        const aggregatedData = data.reduce((acc, item) => {
+        const yearSet = new Set<string>();
+        const aggregatedData = data.reduce((acc: Record<string, number>, item) => {
             const key = `${item.year}-${item.event_type}`;
-            acc[key] = (acc[key] || 0) + item.value; 1
+            acc[key] = (acc[key] || 0) + item.value;
             return acc;
         }, {});
-        const processedData = {};
+        const processedData: Record<string, Record<string, number>> = {};
         for (const key in aggregatedData) {
-            const [year, event_type] = key.split('-');
-            if (!processedData[year]) processedData[year] = {};
-            processedData[year][event_type] = aggregatedData[key];
-            yearSet.add(year);
+            const parts = key.split('-');
+            const year = parts[0];
+            const event_type = parts.slice(1).join('-');
+            if (year && event_type && aggregatedData[key] !== undefined) {
+                if (!processedData[year]) processedData[year] = {};
+                processedData[year][event_type] = aggregatedData[key];
+                yearSet.add(year);
+            }
         }
         const sortedYears = Array.from(yearSet).sort((a, b) => b.localeCompare(a));
         return { processedData, availableYears: sortedYears };
-    }, []);
+    }, [data]);
 
     const [selectedYear, setSelectedYear] = React.useState(availableYears[0] || new Date().getFullYear().toString());
     const [isDarkMode, setIsDarkMode] = React.useState(false);

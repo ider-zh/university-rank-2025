@@ -39,6 +39,7 @@ export type InputEntity = {
     weight: Partial<RawMetrics>; // 使用 Partial 表示 weight 对象中的指标可能不全
     score?: number; // 函数将计算并添加此字段
     rank?: number;  // 函数将计算并添加此字段
+    incetion?: number;  // 函数将计算并添加此字段
 } & Partial<UniversityRankQueryResult>
 
 /**
@@ -138,16 +139,18 @@ export function calculateRanking(
             maxScore = entity.score;
         }
     });
-    console.log(entities)
+    // console.log(entities)
 
     // --- 步骤 3: 正则化分数，将最高分映射到 100 ---
     // 如果最高分为 0 (例如所有输入都为0)，则所有分数都为0，避免除以0的错误。
-    const scaleFactor = maxScore > 0 ? 100 / maxScore : 0;
+    // const scaleFactor = maxScore > 0 ? 100 / maxScore : 0;
 
     entities.forEach(entity => {
         // 应用正则化，并确保分数不意外地超过100 (由于浮点数精度问题)
         if (entity.score) {
-            entity.score = Math.min(entity.score * scaleFactor, 100);
+            const norm = entity.score / maxScore;
+            entity.score = Math.log1p(norm * 100) / Math.log1p(100) * 100;
+            // entity.score = Math.min(entity.score * scaleFactor, 100);
         }
     });
 

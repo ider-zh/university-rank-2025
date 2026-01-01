@@ -1,14 +1,14 @@
-import type { UniversityDetails } from "~/types/university";
+import type { UniversityDetailsResult } from "~/types/university";
 
-export const universityDetailsMock: UniversityDetails = {
-  id: 1,
+export const universityDetailsMock: UniversityDetailsResult = {
+  id: "1",
   name: "Massachusetts Institute of Technology",
   logo: "/placeholder.svg",
   globalRank: 1,
-  links: {
-    official: "https://www.mit.edu/",
-    wikipedia: "https://en.wikipedia.org/wiki/Massachusetts_Institute_of_Technology"
-  },
+  links: [
+    { url: "https://www.mit.edu/", title: "Official Website" },
+    { url: "https://en.wikipedia.org/wiki/Massachusetts_Institute_of_Technology", title: "Wikipedia" }
+  ],
   description: "<p>The <b>Massachusetts Institute of Technology (MIT)</b> is a private land-grant research university in Cambridge, Massachusetts. Established in 1861, MIT has since played a key role in the development of modern technology and science, ranking it among the top academic institutions in the world.</p><p>Originally founded in response to the increasing industrialization of the United States, MIT adopted a European polytechnic university model and stressed laboratory instruction in applied science and engineering. It has since developed into a comprehensive university with a wide range of academic programs. The university is traditionally known for its research and education in the physical sciences and engineering, but more recently in biology, economics, linguistics, and management as well. MIT is often cited as among the world's top universities by various organizations.</p><p>As of December 2021, 98 Nobel laureates, 26 Turing Award winners, and 8 Fields Medalists have been affiliated with MIT as alumni, faculty members, or researchers. In addition, 58 National Medal of Science recipients, 29 National Medals of Technology and Innovation recipients, 45 MacArthur Fellows, and 80 Marshall Scholars have been affiliated with MIT. The university also has a strong entrepreneurial culture and the aggregated revenues of companies founded by MIT alumni would rank as the tenth-largest economy in the world. Read more on their <a href='https://www.mit.edu/' target='_blank' rel='noopener noreferrer' class='text-primary hover:underline'>official website</a>.</p>",
   infoBox: [
     { key: "Motto", value: "Mens et Manus (Mind and Hand)" },
@@ -37,17 +37,17 @@ export const universityDetailsMock: UniversityDetails = {
     { src: "https://images.unsplash.com/photo-1551038247-3d9af20df552?w=600", alt: "MIT building exterior" },
   ],
   famousAlumni: [
-    { name: "Buzz Aldrin", avatar: "/placeholder.svg" },
-    { name: "Kofi Annan", avatar: "/placeholder.svg" },
-    { name: "Richard Feynman", avatar: "/placeholder.svg" },
-    { name: "Paul Krugman", avatar: "/placeholder.svg" },
-    { name: "Benjamin Netanyahu", avatar: "/placeholder.svg" },
-    { name: "I. M. Pei", avatar: "/placeholder.svg" },
-    { name: "William Hewlett", avatar: "/placeholder.svg" },
-    { name: "Shirley Ann Jackson", avatar: "/placeholder.svg" },
-    { name: "Jonah Peretti", avatar: "/placeholder.svg" },
-    { name: "Drew Houston", avatar: "/placeholder.svg" },
-    { name: "Salman Khan", avatar: "/placeholder.svg" },
+    { name: "Buzz Aldrin", alt: "Buzz Aldrin", avatar: "/placeholder.svg" },
+    { name: "Kofi Annan", alt: "Kofi Annan", avatar: "/placeholder.svg" },
+    { name: "Richard Feynman", alt: "Richard Feynman", avatar: "/placeholder.svg" },
+    { name: "Paul Krugman", alt: "Paul Krugman", avatar: "/placeholder.svg" },
+    { name: "Benjamin Netanyahu", alt: "Benjamin Netanyahu", avatar: "/placeholder.svg" },
+    { name: "I. M. Pei", alt: "I. M. Pei", avatar: "/placeholder.svg" },
+    { name: "William Hewlett", alt: "William Hewlett", avatar: "/placeholder.svg" },
+    { name: "Shirley Ann Jackson", alt: "Shirley Ann Jackson", avatar: "/placeholder.svg" },
+    { name: "Jonah Peretti", alt: "Jonah Peretti", avatar: "/placeholder.svg" },
+    { name: "Drew Houston", alt: "Drew Houston", avatar: "/placeholder.svg" },
+    { name: "Salman Khan", alt: "Salman Khan", avatar: "/placeholder.svg" },
   ],
   news: [
     { title: "MIT researchers develop new AI model for drug discovery", publisher: "MIT News", date: "2025-06-10", link: "#" },
@@ -64,16 +64,20 @@ export const universityDetailsMock: UniversityDetails = {
     { platform: "youtube", url: "https://www.youtube.com/user/MIT" },
   ],
   onlineCourses: [
-    { title: "Introduction to Computer Science and Programming", videoId: "8mAITcNt710", source: "youtube" },
-    { title: "Principles of Microeconomics", videoId: "1Ec_g0-gUk0", source: "youtube" },
-    { title: "Introduction to Biology", videoId: "iGka_N-gt5I", source: "youtube" },
-    { title: "Single Variable Calculus", videoId: "7K1sB05pE0A", source: "youtube" },
-    { title: "Linear Algebra", videoId: "ZK3O402wf1c", source: "youtube" },
-    { title: "Classical Mechanics", videoId: "rov-D2y7-a0", source: "youtube" },
-    { title: "【Bilibili】Efficient Study Methods", videoId: "BV1JwEezREMX", source: "bilibili" },
+    { title: "Introduction to Computer Science and Programming", videoId: "8mAITcNt710", source: "course_youtube", imageUrl: "/placeholder.svg", courseUrl: "#" },
+    { title: "Principles of Microeconomics", videoId: "1Ec_g0-gUk0", source: "course_youtube", imageUrl: "/placeholder.svg", courseUrl: "#" },
+    { title: "Introduction to Biology", videoId: "iGka_N-gt5I", source: "course_youtube", imageUrl: "/placeholder.svg", courseUrl: "#" },
+    { title: "Single Variable Calculus", videoId: "7K1sB05pE0A", source: "course_youtube", imageUrl: "/placeholder.svg", courseUrl: "#" },
+    { title: "Linear Algebra", videoId: "ZK3O402wf1c", source: "course_youtube", imageUrl: "/placeholder.svg", courseUrl: "#" },
+    { title: "Classical Mechanics", videoId: "rov-D2y7-a0", source: "course_youtube", imageUrl: "/placeholder.svg", courseUrl: "#" },
+    { title: "【Bilibili】Efficient Study Methods", videoId: "BV1JwEezREMX", source: "course_chinaooc", imageUrl: "/placeholder.svg", courseUrl: "#" },
   ],
   location: {
     lat: 42.3601,
     lon: -71.0942,
+    alpha2: "US",
   },
+  disciplineStatsZh: null,
+  provinceScoreZh: null,
+  nces: null,
 };

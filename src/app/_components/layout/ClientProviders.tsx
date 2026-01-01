@@ -6,6 +6,7 @@ import { TooltipProvider } from "~/components/ui/tooltip";
 import AnimatedLayout from './AnimatedLayout';
 import Header from "./Header";
 import Footer from "./Footer";
+import { CompareProvider } from "~/app/context/CompareContext";
 
 
 
@@ -21,9 +22,11 @@ export default function ClientProviders({
             <TooltipProvider>
                 <Sonner />
                 <AnimatedLayout>
-                    <Header />
-                    {children}
-                    <Footer />
+                    <CompareProvider>
+                        <Header />
+                        {children}
+                        <Footer />
+                    </CompareProvider>
                 </AnimatedLayout>
             </TooltipProvider>
         </ThemeProvider>

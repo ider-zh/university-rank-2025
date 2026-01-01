@@ -21,7 +21,8 @@ import type {
     DisciplineStatsZh,
     ProvenceScoreZh,
     UsNcesUniversityData,
-    UsNcesSecurityData
+    UsNcesSecurityData,
+    CompareUniversityEntity
 } from '~/types/university';
 import { UniversityRankQueryInput, type SocialLink } from '~/types/university';
 import type postgres from "postgres";
@@ -156,6 +157,135 @@ const getRankListByDiscipline = async (input: z.infer<typeof UniversityRankQuery
     return queryResult;
 }
 
+// 查询分学科的逻辑
+const getRankListByDisciplineV2 = async (input: z.infer<typeof UniversityRankQueryInput>, db: PostgresJsDatabase<any>) => {
+    const { page, limit, weight, language, region, continents, countries, searchTerm, discipline } = input;
+    const offset = (page - 1) * limit;
+
+    console.log("discipline rank", discipline)
+
+    /** 1️⃣ 获取所有大学用于评分（不加筛选） **/
+    const disciplinePath = sql.raw(`'${discipline}'`);
+    const base_sql = sql`
+    SELECT 
+      x.qid, 
+      x.ranks -> 'discipline' -> ${disciplinePath} as rank,
+      x.scores -> 'discipline' -> ${disciplinePath} as score,
+      y.title_en_wikipedia as name, 
+      y.title_zh_wikipedia as name_zh, 
+      z.country_official_name_en as country, 
+      z.country_code_alpha_2 as alpha2, 
+      z.region_name as continent, 
+      i.resources as images,
+      j.title_zh_baidu,
+      k.resources -> 'webp_resize_v1' ->> 'path' as baidu_logo
+    FROM dev.curated_university_rankings x 
+    INNER JOIN dev.university_directory y ON x.qid = y.qid
+    LEFT JOIN dev.university_location z ON x.qid = z.qid
+    LEFT JOIN dev.university_baidu_baike_information j ON x.qid = j.qid
+    LEFT JOIN dev.baidu_baike_images k ON j.baidu_id = k.baidu_id
+    LEFT JOIN (
+      SELECT DISTINCT ON (qid) qid, resources 
+      FROM dev.entity_images
+      ORDER BY qid,
+        CASE source_flag
+          WHEN 'wikipedia' THEN 1
+          WHEN 'wikidata-logo' THEN 2
+          ELSE 3
+        END ASC,
+        CASE image_format
+            WHEN 'svg' THEN 1      -- 中等优先级
+            WHEN 'png'           THEN 2 -- PNG 和 JPG/JPEG 中等优先级
+            WHEN 'jpg'           THEN 2
+            WHEN 'jpeg'          THEN 2
+            WHEN 'gif'          THEN 2
+            ELSE 5                     -- 其他格式最低优先级
+        END ASC,
+         -- 第三优先级：根据格式应用不同的排序规则
+        CASE
+            -- 规则1: 对于SVG，只关心宽高比是否接近1
+            WHEN image_format = 'svg' THEN
+                ABS(aspect_ratio - 1)
+
+            -- 规则2: 对于PNG/JPG，使用加权综合分数
+            WHEN image_format IN ('png', 'jpg', 'jpeg', 'gif') THEN
+                -- 宽高比惩罚 (乘以权重) + 宽度惩罚
+                (ABS(aspect_ratio - 1) * 300) + ABS(width - 300)
+            
+            -- 其他格式不参与此精细排序
+            ELSE 9999
+        END ASC,
+        -- 第四优先级（最终的决胜局）：按创建时间降序
+        created_at DESC
+    ) i ON x.qid = i.qid
+     WHERE x.ranks -> 'discipline' ? ${disciplinePath}
+    AND (x.ranks -> 'discipline' -> ${disciplinePath})::numeric < 2000
+    AND y.is_excluded = False
+    ORDER BY rank
+  `;
+    const allUniversities = await db.execute(base_sql);
+
+    /** 2️⃣ 构建中间数据结构并打分 **/
+    const allEntities: InputEntity[] = allUniversities.map(item => {
+
+        let name = item.name as string
+        if (language == "zh" && item.title_zh_baidu) {
+            name = item.title_zh_baidu as string
+        } else if (language == "zh" && item.name_zh) {
+            name = item.name_zh as string
+        }
+
+        let logo: string = _.get(item.images, 'webp_resize_v1.path') ?? _.get(item.images, 'original.path');
+        if (item.baidu_logo && item.alpha2 === "CN") {
+            logo = item.baidu_logo as string;
+        }
+
+        return {
+            id: simpleCipher.encrypt(item.qid as string),
+            name,
+            weight: item.stats as Partial<RawMetrics>,
+            countryAlpha2: item.alpha2 as string,
+            continent: item.continent as string,
+            logo,
+            score: item.score as number,
+            rank: item.rank as number,
+        }
+    });
+
+
+    /** 3️⃣ 根据筛选条件过滤评分后的列表 **/
+    const filteredEntities = allEntities.filter(entity => {
+        if (region === "regions" && countries?.length) {
+            if (!countries.includes(entity.countryAlpha2 || "")) return false;
+        } else if (region === "continents" && continents?.length) {
+            if (!continents.includes(entity.continent || "")) return false;
+        }
+
+        if (searchTerm?.length) {
+            const lower = searchTerm.toLowerCase();
+            if (!entity?.name?.toLowerCase().includes(lower)) return false;
+        }
+
+        return true;
+    });
+
+    /** 4️⃣ 分页 **/
+    const currentList = filteredEntities.slice(offset, offset + limit);
+    // console.log(currentList)
+    /** 5️⃣ 构建响应 **/
+    const queryResult: PaginatedResponse<UniversityRankQueryResult> = {
+        list: currentList.map(e => _.omit(e, ["weight"])) as any,
+        pagination: {
+            totalItems: filteredEntities.length,
+            totalPages: Math.ceil(filteredEntities.length / limit),
+            page,
+            pageSize: limit,
+        }
+    };
+
+    return queryResult;
+}
+
 
 export const universityRouter = createTRPCRouter({
 
@@ -171,6 +301,7 @@ export const universityRouter = createTRPCRouter({
             const offset = (page - 1) * limit;
 
             console.log("language", language)
+            console.log("weight", weight)
 
             /** 1️⃣ 获取所有大学用于评分（不加筛选） **/
             //             const base_sql = sql`
@@ -340,6 +471,146 @@ export const universityRouter = createTRPCRouter({
             return queryResult;
         }),
 
+    getRankListV2: publicProcedure
+        .input(UniversityRankQueryInput)
+        .query(async ({ ctx, input }) => {
+            const { page, limit, weight, language, region, continents, countries, searchTerm, discipline } = input;
+
+            if (!discipline || discipline != "All") {
+                return getRankListByDiscipline(input, ctx.db)
+            }
+
+            const offset = (page - 1) * limit;
+
+            console.log("language", language)
+            console.log("weight", weight)
+
+            const base_sql = sql`
+    SELECT 
+      y.title_en_wikipedia as name, 
+      y.title_zh_wikipedia as name_zh, 
+      x.qid, 
+      x.final_score as final_score, 
+      x.final_rank as final_rank, 
+      x.reputation_score as reputation_score, 
+      x.academic_score as academic_score, 
+      x.alumni_score as alumni_score, 
+      x.funding_score as funding_score, 
+      x.faculty_score as faculty_score, 
+      z.country_official_name_en as country, 
+      z.country_code_alpha_2 as alpha2, 
+      z.region_name as continent, 
+      i.resources as images,
+      j.title_zh_baidu,
+      k.resources -> 'webp_resize_v1' ->> 'path' as baidu_logo
+    FROM dev.curated_university_rankings x 
+    INNER JOIN dev.university_directory y ON x.qid = y.qid
+    LEFT JOIN dev.university_location z ON x.qid = z.qid
+    LEFT JOIN dev.university_baidu_baike_information j ON x.qid = j.qid
+    LEFT JOIN dev.baidu_baike_images k ON j.baidu_id = k.baidu_id
+    LEFT JOIN (
+      SELECT DISTINCT ON (qid) qid, resources 
+      FROM dev.entity_images
+      ORDER BY qid,
+        CASE source_flag
+          WHEN 'wikipedia' THEN 1
+          WHEN 'wikidata-logo' THEN 2
+          ELSE 3
+        END ASC,
+        CASE image_format
+            WHEN 'svg' THEN 1      -- 中等优先级
+            WHEN 'png'           THEN 2 -- PNG 和 JPG/JPEG 中等优先级
+            WHEN 'jpg'           THEN 2
+            WHEN 'jpeg'          THEN 2
+            WHEN 'gif'          THEN 2
+            ELSE 5                     -- 其他格式最低优先级
+        END ASC,
+         -- 第三优先级：根据格式应用不同的排序规则
+        CASE
+            -- 规则1: 对于SVG，只关心宽高比是否接近1
+            WHEN image_format = 'svg' THEN
+                ABS(aspect_ratio - 1)
+
+            -- 规则2: 对于PNG/JPG，使用加权综合分数
+            WHEN image_format IN ('png', 'jpg', 'jpeg', 'gif') THEN
+                -- 宽高比惩罚 (乘以权重) + 宽度惩罚
+                (ABS(aspect_ratio - 1) * 300) + ABS(width - 300)
+            
+            -- 其他格式不参与此精细排序
+            ELSE 9999
+        END ASC,
+        -- 第四优先级（最终的决胜局）：按创建时间降序
+        created_at DESC
+    ) i ON x.qid = i.qid
+     WHERE y.is_excluded = False AND x.final_rank <=2000
+  `;
+            const allUniversities = await ctx.db.execute(base_sql);
+
+            /** 2️⃣ 构建中间数据结构并打分 **/
+            const allEntities: InputEntity[] = allUniversities.map(item => {
+
+                let name = item.name as string
+                if (language == "zh" && item.title_zh_baidu) {
+                    name = item.title_zh_baidu as string
+                } else if (language == "zh" && item.name_zh) {
+                    name = item.name_zh as string
+                }
+                let logo: string = _.get(item.images, 'webp_resize_v1.path') ?? _.get(item.images, 'original.path')
+                if (item.baidu_logo && item.alpha2 === "CN") {
+                    logo = item.baidu_logo as string;
+                }
+                return {
+                    id: simpleCipher.encrypt(item.qid as string),
+                    name,
+                    weight: {
+                        reputation_score: item.reputation_score as number,
+                        academic_score: item.academic_score as number,
+                        alumni_score: item.alumni_score as number,
+                        funding_score: item.funding_score as number,
+                        faculty_score: item.faculty_score as number,
+                    } as Partial<RawMetrics>,
+                    countryAlpha2: item.alpha2 as string,
+                    continent: item.continent as string,
+                    logo,
+                }
+            });
+
+            console.log(weight)
+            const scoredEntities = calculateRanking(allEntities, weight as CategoryWeights); // 打分 + 排名（完整集合）
+
+            /** 3️⃣ 根据筛选条件过滤评分后的列表 **/
+            const filteredEntities = scoredEntities.filter(entity => {
+                if (region === "regions" && countries?.length) {
+                    if (!countries.includes(entity.countryAlpha2 || "")) return false;
+                } else if (region === "continents" && continents?.length) {
+                    if (!continents.includes(entity.continent || "")) return false;
+                }
+
+                if (searchTerm?.length) {
+                    const lower = searchTerm.toLowerCase();
+                    if (!entity?.name?.toLowerCase().includes(lower)) return false;
+                }
+
+                return true;
+            });
+            /** 4️⃣ 分页 **/
+            const currentList = filteredEntities.slice(offset, offset + limit);
+            // console.log(currentList)
+            /** 5️⃣ 构建响应 **/
+            const queryResult: PaginatedResponse<UniversityRankQueryResult> = {
+                list: currentList.map(e => _.omit(e, ["weight"])) as any,
+                pagination: {
+                    totalItems: filteredEntities.length,
+                    totalPages: Math.ceil(filteredEntities.length / limit),
+                    page,
+                    pageSize: limit,
+                }
+            };
+
+            return queryResult;
+        }),
+
+
 
     getUniversityV1: publicProcedure
         .input(z.object({
@@ -440,7 +711,7 @@ export const universityRouter = createTRPCRouter({
 SELECT x.title_en_wikidata as name , y.avatar, x.title_zh_wikipedia, x.shortdesc
 FROM dev.university_alumnus x
 left join (
-    -- 这个子查询为每个 qid 找出唯一且最优的图片
+    -- 这个子查询为每个 qid 找出唯一且最优的图片 
     SELECT DISTINCT ON (qid)
         qid,
         resources #>> '{webp_resize_v1,path}' AS avatar, -- 提取 webp_resize_v1 的值作为文本
@@ -762,6 +1033,112 @@ limit 20;
             }
             return result
 
+        }),
+
+    getUniversityCompareV1: publicProcedure
+        .input(z.object({
+            ids: z.array(z.string()).default([]),
+            language: z.string().default("zh"),
+        }))
+        .query(async ({ ctx, input }) => {
+
+            const { ids, language } = input;
+            const qids = ids.map((id) => simpleCipher.decrypt(id))
+
+
+            const base_sql = sql`
+    SELECT 
+      y.title_en_wikipedia as name, 
+      y.title_zh_wikipedia as name_zh, 
+      x.qid, 
+      x.scores, 
+      x.ranks, 
+      z.country_official_name_en as country, 
+      z.country_code_alpha_2 as alpha2, 
+      z.region_name as continent, 
+      i.resources as images,
+      j.title_zh_baidu,
+      info.inception,
+      k.resources -> 'webp_resize_v1' ->> 'path' as baidu_logo
+    FROM dev.university_statistics_and_scores x 
+    INNER JOIN dev.university_directory y ON x.qid = y.qid
+    LEFT JOIN dev.university_location z ON x.qid = z.qid
+    LEFT JOIN dev.university_baidu_baike_information j ON x.qid = j.qid
+    LEFT JOIN dev.baidu_baike_images k ON j.baidu_id = k.baidu_id
+    LEFT JOIN dev.university_information info ON x.qid = info.qid
+    LEFT JOIN (
+      SELECT DISTINCT ON (qid) qid, resources 
+      FROM dev.entity_images
+      ORDER BY qid,
+        CASE source_flag
+          WHEN 'wikipedia' THEN 1
+          WHEN 'wikidata-logo' THEN 2
+          ELSE 3
+        END ASC,
+        CASE image_format
+            WHEN 'svg' THEN 1      -- 中等优先级
+            WHEN 'png'           THEN 2 -- PNG 和 JPG/JPEG 中等优先级
+            WHEN 'jpg'           THEN 2
+            WHEN 'jpeg'          THEN 2
+            WHEN 'gif'          THEN 2
+            ELSE 5                     -- 其他格式最低优先级
+        END ASC,
+         -- 第三优先级：根据格式应用不同的排序规则
+        CASE
+            -- 规则1: 对于SVG，只关心宽高比是否接近1
+            WHEN image_format = 'svg' THEN
+                ABS(aspect_ratio - 1)
+
+            -- 规则2: 对于PNG/JPG，使用加权综合分数
+            WHEN image_format IN ('png', 'jpg', 'jpeg', 'gif') THEN
+                -- 宽高比惩罚 (乘以权重) + 宽度惩罚
+                (ABS(aspect_ratio - 1) * 300) + ABS(width - 300)
+            
+            -- 其他格式不参与此精细排序
+            ELSE 9999
+        END ASC,
+        -- 第四优先级（最终的决胜局）：按创建时间降序
+        created_at DESC
+    ) i ON x.qid = i.qid
+     WHERE x.qid in ${qids}
+  `;
+            const allUniversities = await ctx.db.execute(base_sql);
+
+            /** 2️⃣ 构建中间数据结构并打分 **/
+            const allEntities: CompareUniversityEntity[] = allUniversities.map(item => {
+
+                let name = item.name as string
+                if (language == "zh" && item.title_zh_baidu) {
+                    name = item.title_zh_baidu as string
+                } else if (language == "zh" && item.name_zh) {
+                    name = item.name_zh as string
+                }
+                let logo: string = _.get(item.images, 'webp_resize_v1.path') ?? _.get(item.images, 'original.path')
+                if (item.baidu_logo && item.alpha2 === "CN") {
+                    logo = item.baidu_logo as string;
+                }
+                // (item.scores as any).global_score as Partial<RawMetrics>
+                const metrics = (item.scores as any).global_score as RawMetrics;
+
+                (Object.keys(metrics) as (keyof RawMetrics)[]).forEach(key => {
+                    // 这里以"乘以100并取整"为例进行数据处理
+                    metrics[key] = Math.round(metrics[key] * 100);
+
+                });
+
+                return {
+                    id: simpleCipher.encrypt(item.qid as string),
+                    name,
+                    countryAlpha2: item.alpha2 as string,
+                    continent: item.continent as string,
+                    inception: item.inception as number,
+                    rank: (item.ranks as any).global_rank as number,
+                    logo,
+                    ...metrics,
+                }
+            });
+
+            return allEntities
         }),
 });
 

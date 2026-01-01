@@ -10,10 +10,10 @@ import { useLocale, } from 'next-intl';
 
 import { api } from "~/trpc/react";
 const initialWeightConfig: WeightConfig[] = [
-  { parameter: "Reputation", value: 40, weight: 40, enabled: true, key: "reputation" },
-  { parameter: "Academic Performance", value: 10, weight: 10, enabled: true, key: "academic" },
-  { parameter: "Funding", value: 20, weight: 20, enabled: true, key: "funding" },
-  { parameter: "Faculty", value: 20, weight: 20, enabled: true, key: "faculty" },
+  { parameter: "Reputation", value: 25, weight: 25, enabled: true, key: "reputation" },
+  { parameter: "Academic Performance", value: 50, weight: 50, enabled: true, key: "academic" },
+  { parameter: "Funding", value: 10, weight: 10, enabled: true, key: "funding" },
+  { parameter: "Faculty", value: 5, weight: 5, enabled: true, key: "faculty" },
   { parameter: "Alumni", value: 10, weight: 10, enabled: true, key: "alumni" }
 ];
 
@@ -63,7 +63,7 @@ export const useUniversityRank = () => {
 
   const language = useLocale();
 
-  const { data, isLoading } = api.university.getRankListV1.useQuery({
+  const { data, isLoading } = api.university.getRankListV2.useQuery({
     page: currentPage,
     limit: 20,
     weight: formattedWeights,
@@ -74,6 +74,20 @@ export const useUniversityRank = () => {
     searchTerm,
     discipline,
   });
+
+  const { data: data2, isLoading: isLoading2 } = api.university.getRankListV2.useQuery({
+    page: currentPage,
+    limit: 20,
+    weight: formattedWeights,
+    language,
+    region: filterOptions.region,
+    continents: filterOptions.selectedContinents,
+    countries: filterOptions.selectedCountries,
+    searchTerm,
+    discipline,
+  });
+  console.log("useUniversityRank data1:", data);
+  console.log("useUniversityRank data2:", data2);
 
   const currentUniversities = data?.list ?? [];
   const totalPages = data?.pagination?.totalPages ?? 0;
